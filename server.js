@@ -249,6 +249,28 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    if (msg.type === 'reaction') {
+      const sender = players.find((p) => p.ws === ws);
+      const allowed = ['😂', '🔥', '😎', '😡', '👏', '🃏'];
+      const emoji = allowed.includes(msg.emoji) ? msg.emoji : '😎';
+      const now = Date.now();
+      if (sender) {
+        if (sender.lastReactionAt && now - sender.lastReactionAt < 700) return;
+        sender.lastReactionAt = now;
+      }
+      const payload = JSON.stringify({
+        type: 'reaction',
+        fromName: sender ? sender.name : 'Игрок',
+        emoji
+      });
+      players.forEach((p) => {
+        if (p.ws && p.ws.readyState === WebSocket.OPEN) {
+          p.ws.send(payload);
+        }
+      });
+      return;
+    }
+
     const playerIdx = players.findIndex((p) => p.ws === ws);
     if (playerIdx === -1 || status !== 'playing') return;
 

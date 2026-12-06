@@ -178,6 +178,40 @@
     .dock-name { font-size: 12px; font-weight: 800; }
     .dock-coins { font-size: 11px; font-weight: 700; color: #526373; }
     .dock-tools { display: flex; gap: 6px; }
+    .reaction-popup {
+      position: fixed;
+      top: 118px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(18, 28, 38, 0.9);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      z-index: 500;
+      display: none;
+      gap: 8px;
+      align-items: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    }
+    .reaction-popup.show { display: flex; }
+    .emoji-bar {
+      display: none;
+      justify-content: center;
+      gap: 8px;
+      padding: 4px 12px;
+    }
+    .emoji-bar.open { display: flex; }
+    .emoji-chip {
+      background: rgba(255,255,255,0.92);
+      border: none;
+      border-radius: 10px;
+      padding: 5px 9px;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
     .tool-btn {
       background: #e7ecef; border: 1px solid #cfd8df; border-radius: 10px;
       padding: 6px 10px; font-size: 12px; font-weight: 800; color: #1c2833; cursor: pointer;
@@ -252,7 +286,16 @@
         <div class="bito-area" id="bito-area">Бито</div>
       </div>
       <div class="bottom-zone">
-        <div class="actions-bar" id="actions"></div>
+        <div class="reaction-popup" id="reaction-popup"></div>
+      <div class="emoji-bar" id="emoji-bar">
+        <button class="emoji-chip" data-emoji="😂">😂</button>
+        <button class="emoji-chip" data-emoji="🔥">🔥</button>
+        <button class="emoji-chip" data-emoji="😎">😎</button>
+        <button class="emoji-chip" data-emoji="😡">😡</button>
+        <button class="emoji-chip" data-emoji="👏">👏</button>
+        <button class="emoji-chip" data-emoji="🃏">🃏</button>
+      </div>
+      <div class="actions-bar" id="actions"></div>
         <div class="hand-fan" id="hand"></div>
         <div class="dock">
           <div class="dock-me">
@@ -318,6 +361,7 @@
         try {
           const data = JSON.parse(ev.data);
           if (data.type === 'state') { state = data; syncOptionsUI(); render(); }
+          else if (data.type === 'reaction') { showReaction(data.fromName, data.emoji); }
           else if (data.type === 'error') alert(data.message);
         } catch (e) {}
       };
@@ -351,6 +395,32 @@
       document.getElementById('lobby-screen').classList.remove('hidden');
     };
     document.getElementById('btn-restart-table').onclick = () => { transferModeSelected = false; send({ type: 'restart' }); };
+
+    const emojiBar = document.getElementById('emoji-bar');
+    const reactionPopup = document.getElementById('reaction-popup');
+    let reactionTimer = null;
+
+    document.querySelectorAll('.dock-tools .tool-btn').forEach((btn) => {
+      if (btn.textContent.includes('😄')) {
+        btn.onclick = () => emojiBar.classList.toggle('open');
+      }
+    });
+
+    document.querySelectorAll('#emoji-bar .emoji-chip').forEach((chip) => {
+      chip.onclick = () => {
+        send({ type: 'reaction', emoji: chip.dataset.emoji });
+        emojiBar.classList.remove('open');
+      };
+    });
+
+    function showReaction(fromName, emoji) {
+      reactionPopup.innerHTML = `<span style="font-size:20px;">${emoji}</span><span>${fromName}</span>`;
+      reactionPopup.classList.add('show');
+      clearTimeout(reactionTimer);
+      reactionTimer = setTimeout(() => {
+        reactionPopup.classList.remove('show');
+      }, 2200);
+    }
 
     function cardMarkup(c, extraClass = '') {
       const isRed = c.suit === 'hearts' || c.suit === 'diamonds';

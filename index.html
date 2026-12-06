@@ -7,17 +7,15 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body {
+    html, body {
+      width: 100%;
+      height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: radial-gradient(circle at 50% 35%, #587c99 0%, #46657e 65%, #375166 100%);
       color: #fff;
-      min-height: 100vh;
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
     }
 
-    /* Загрузочный экран */
     #splash-screen {
       position: fixed;
       inset: 0;
@@ -27,10 +25,18 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      transition: opacity 0.45s ease, visibility 0.45s ease;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
     }
-    #splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-    #splash-screen img { width: 100%; height: 100%; object-fit: cover; }
+    #splash-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #splash-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
     .splash-loader {
       position: absolute;
       bottom: 42px;
@@ -53,7 +59,14 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Экран лобби */
+    #app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
     #lobby-screen {
       flex: 1;
       display: flex;
@@ -62,142 +75,15 @@
       padding: 18px 16px 24px;
       gap: 16px;
     }
+    #lobby-screen.hidden { display: none; }
+
     .lobby-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: rgba(20, 32, 44, 0.45);
+      background: rgba(20, 32, 44, 0.55);
       padding: 12px 14px;
       border-radius: 16px;
-      border: 1px solid rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.14);
     }
-    .lobby-user { display: flex; align-items: center; gap: 10px; }
-    .lobby-avatar {
-      width: 44px; height: 44px; border-radius: 12px;
-      background: #223445; display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 18px; overflow: hidden;
-    }
-    .lobby-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .lobby-balances { display: flex; gap: 12px; font-weight: 700; font-size: 14px; }
-    .lobby-card {
-      background: rgba(255,255,255,0.1);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 20px;
-      padding: 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .lobby-title { font-size: 22px; font-weight: 800; text-align: center; }
-    .lobby-sub { font-size: 13px; color: rgba(255,255,255,0.8); text-align: center; }
-    .btn-primary {
-      background: linear-gradient(180deg, #43b55a 0%, #2c8c40 100%);
-      color: #fff; border: none; border-radius: 14px;
-      padding: 15px; font-size: 17px; font-weight: 800; cursor: pointer;
-      box-shadow: 0 4px 0 #1d5e2b;
-    }
-    .btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #1d5e2b; }
-
-    /* Игровой стол */
-    #game-screen {
-      flex: 1;
-      display: none;
-      flex-direction: column;
-      justify-content: space-between;
-      position: relative;
-      padding-top: 8px;
-    }
-    #game-screen.active { display: flex; }
-
-    .opponents-row {
-      display: flex;
-      justify-content: space-around;
-      align-items: flex-start;
-      padding: 4px 10px;
-      gap: 6px;
-      min-height: 92px;
-    }
-    .opp-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      position: relative;
-      min-width: 78px;
-    }
-    .opp-status {
-      background: #fff;
-      color: #1c2833;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 8px;
-      margin-bottom: 4px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
-    }
-    .opp-card {
-      width: 58px; height: 58px;
-      border-radius: 12px;
-      background: #243647;
-      border: 3px solid #9fb3c4;
-      overflow: hidden;
-      position: relative;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 18px;
-    }
-    .opp-card.active-turn { border-color: #4cd964; box-shadow: 0 0 12px rgba(76,217,100,0.7); }
-    .opp-card.danger { border-color: #ff3b30; }
-    .opp-name {
-      margin-top: -10px;
-      z-index: 2;
-      background: rgba(18, 28, 38, 0.88);
-      padding: 1px 7px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .opp-cards-count {
-      margin-top: 3px;
-      font-size: 11px;
-      background: rgba(0,0,0,0.35);
-      padding: 1px 7px;
-      border-radius: 999px;
-    }
-
-    /* Центральная зона стола */
-    .table-zone {
-      flex: 1;
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 8px 54px;
-    }
-    .deck-area {
-      position: absolute;
-      left: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      display: flex;
-      align-items: center;
-    }
-    .trump-card-under {
-      width: 44px; height: 64px;
-      background: #fff;
-      border-radius: 7px;
-      border: 1px solid rgba(0,0,0,0.25);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 16px; font-weight: 900;
-      transform: translateX(-14px) rotate(-18deg);
-      box-shadow: 0 3px 8px rgba(0,0,0,0.3);
-    }
-    .deck-stack {
-      width: 44px; height: 64px;
-      border-radius: 7px;
-      background: repeating-linear-gradient(45deg, #c63b3b, #c63b3b 4px, #f4f4f0 4px, #f4f4f0 8px);
-      border: 2px solid #fff;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 16px; font-weight: 900; color: #fff;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
-      box-shadow: 0 4
-EDF
+    .lobby-user { display: flex; align-items: center

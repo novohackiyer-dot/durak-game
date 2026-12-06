@@ -33,6 +33,23 @@
       top: 10px;
       left: 12px;
     }
+    .play-card.dragging {
+      position: fixed;
+      z-index: 999;
+      margin: 0 !important;
+      transition: none !important;
+      animation: none !important;
+      pointer-events: none;
+      box-shadow: 0 14px 28px rgba(0,0,0,0.48);
+    }
+    .play-card.returning {
+      transition: transform 0.26s cubic-bezier(0.2, 0.85, 0.25, 1) !important;
+    }
+    .table-zone.drop-ready {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 18px;
+    }
+
     .hand-fan .play-card {
       width: 62px;
       height: 90px;
@@ -560,18 +577,92 @@
       }
 
       const handEl = document.getElementById('hand');
+      const tableZoneEl = document.querySelector('.table-zone');
       handEl.innerHTML = '';
+
+      function triggerCardPlay(cardId) {
+        if (!state || state.status !== 'playing') return;
+        if (state.isAttacker) {
+          send({ type: 'attack', cardId });
+        } else if (state.isDefender) {
+          if (transferModeSelected) {
+            transferModeSelected = false;
+            send({ type: 'transfer', cardId });
+          } else {
+            send({ type: 'defend', cardId });
+          }
+        }
+      }
+
       (state.myHand || []).forEach((c) => {
         const wrap = document.createElement('div');
         wrap.innerHTML = cardMarkup(c);
         const cardNode = wrap.firstElementChild;
-        cardNode.onclick = () => {
-          if (state.isAttacker) send({ type: 'attack', cardId: c.id });
-          else if (state.isDefender) {
-            if (transferModeSelected) { transferModeSelected = false; send({ type: 'transfer', cardId: c.id }); }
-            else send({ type: 'defend', cardId: c.id });
-          }
-        };
+        cardNode.style.touchAction = 'none';
+
+        cardNode.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          if (!state || state.status !== 'playing' || (!state.isAttacker && !state.isDefender)) return;
+
+          e.preventDefault();
+          const rect = cardNode.getBoundingClientRect();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          let moved = false;
+
+          const ghost = cardNode.cloneNode(true);
+          ghost.classList.remove('card-enter');
+          ghost.classList.add('dragging');
+          ghost.style.width = rect.width + 'px';
+          ghost.style.height = rect.height + 'px';
+          ghost.style.left = rect.left + 'px';
+          ghost.style.top = rect.top + 'px';
+          ghost.style.transform = 'translate3d(0px, 0px, 0px) scale(1.06)';
+          document.body.appendChild(ghost);
+          cardNode.style.opacity = '0';
+
+          const onMove = (moveEv) => {
+            const dx = moveEv.clientX - startX;
+            const dy = moveEv.clientY - startY;
+            if (Math.hypot(dx, dy) > 6) moved = true;
+            ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0px) scale(1.08) rotate(${Math.max(-10, Math.min(10, dx * 0.04))}deg)`;
+
+            const tzRect = tableZoneEl.getBoundingClientRect();
+            const overTable = moveEv.clientY < tzRect.bottom + 24;
+            tableZoneEl.classList.toggle('drop-ready', overTable && moved);
+          };
+
+          const cleanup = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            tableZoneEl.classList.remove('drop-ready');
+          };
+
+          const onUp = (upEv) => {
+            cleanup();
+            const tzRect = tableZoneEl.getBoundingClientRect();
+            const droppedOnTable = upEv.clientY < tzRect.bottom + 24;
+
+            if (!moved || droppedOnTable) {
+              ghost.remove();
+              cardNode.style.opacity = '';
+              triggerCardPlay(c.id);
+            } else {
+              ghost.classList.add('returning');
+              ghost.style.transform = 'translate3d(0px, 0px, 0px) scale(1)';
+              setTimeout(() => {
+                ghost.remove();
+                cardNode.style.opacity = '';
+              }, 260);
+            }
+          };
+
+          window.addEventListener('pointermove', onMove, { passive: true });
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        });
+
         handEl.appendChild(cardNode);
       });
     }

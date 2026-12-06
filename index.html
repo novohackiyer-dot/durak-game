@@ -1,89 +1,545 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Дурак Онлайн</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(circle at 50% 35%, #587c99 0%, #46657e 65%, #375166 100%);
-      color: #fff;
-      overflow: hidden;
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Дурак Онлайн</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+html, body {
+  width: 100%;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: radial-gradient(circle at 50% 35%, #587c99 0%, #46657e 65%, #375166 100%);
+  color: #fff;
+  overflow: hidden;
+}
 
-    #splash-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      background: #f6f6f3;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      transition: opacity 0.4s ease, visibility 0.4s ease;
-    }
-    #splash-screen.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-    #splash-screen img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-    .splash-loader {
-      position: absolute;
-      bottom: 42px;
-      background: rgba(24, 34, 48, 0.88);
-      color: #fff;
-      padding: 8px 18px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .spinner {
-      width: 14px; height: 14px;
-      border: 2px solid rgba(255,255,255,0.3);
-      border-top-color: #fff;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
+#splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #f6f6f3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+#splash-screen.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#splash-screen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.splash-loader {
+  position: absolute;
+  bottom: 42px;
+  background: rgba(24, 34, 48, 0.88);
+  color: #fff;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.spinner {
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
 
-    #app {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
+#app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
 
-    #lobby-screen {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 18px 16px 24px;
-      gap: 16px;
-    }
-    #lobby-screen.hidden { display: none; }
+#lobby-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 16px 24px;
+  gap: 16px;
+}
+#lobby-screen.hidden { display: none; }
 
-    .lobby-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: rgba(20, 32, 44, 0.55);
-      padding: 12px 14px;
-      border-radius: 16px;
-      border: 1px solid rgba(255,255,255,0.14);
-    }
-    .lobby-user { display: flex; align-items: center
+.lobby-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(20, 32, 44, 0.55);
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255,255,255,0.14);
+}
+.lobby-user { display: flex; align-items: center; gap: 10px; }
+.lobby-avatar {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: #223445; display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 18px; overflow: hidden;
+}
+.lobby-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.lobby-balances { display: flex; gap: 12px; font-weight: 700; font-size: 14px; }
+
+.lobby-card {
+  background: rgba(255,255,255,0.12);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 20px;
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lobby-title { font-size: 24px; font-weight: 900; text-align: center; }
+.lobby-sub { font-size: 13px; color: rgba(255,255,255,0.85); text-align: center; }
+
+.btn-primary {
+  background: linear-gradient(180deg, #43b55a 0%, #2c8c40 100%);
+  color: #fff; border: none; border-radius: 14px;
+  padding: 15px; font-size: 17px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 4px 0 #1d5e2b;
+}
+.btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #1d5e2b; }
+
+.btn-secondary {
+  background: rgba(255,255,255,0.15);
+  color: #fff; border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+
+#game-screen {
+  flex: 1;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  padding-top: 8px;
+}
+#game-screen.active { display: flex; }
+
+.opponents-row {
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  padding: 4px 10px;
+  gap: 6px;
+  min-height: 92px;
+}
+.opp-box {
+  display: flex; flex-direction: column; align-items: center;
+  position: relative; min-width: 78px;
+}
+.opp-status {
+  background: #fff; color: #1c2833;
+  font-size: 11px; font-weight: 800;
+  padding: 2px 8px; border-radius: 8px; margin-bottom: 4px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+.opp-card {
+  width: 58px; height: 58px; border-radius: 12px;
+  background: #243647; border: 3px solid #9fb3c4;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 16px;
+}
+.opp-card.active-turn { border-color: #4cd964; box-shadow: 0 0 12px rgba(76,217,100,0.7); }
+.opp-name {
+  margin-top: -10px; z-index: 2;
+  background: rgba(18, 28, 38, 0.88);
+  padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 700;
+}
+.opp-cards-count {
+  margin-top: 3px; font-size: 11px;
+  background: rgba(0,0,0,0.35); padding: 1px 7px; border-radius: 999px;
+}
+
+.table-zone {
+  flex: 1; position: relative;
+  display: flex; align-items: center; justify-content: center;
+  padding: 8px 54px;
+}
+.deck-area {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  display: flex; align-items: center;
+}
+.trump-card-under {
+  width: 44px; height: 64px; background: #fff; border-radius: 7px;
+  border: 1px solid rgba(0,0,0,0.25);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 900; color: #182026;
+  transform: translateX(-14px) rotate(-18deg);
+  box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+}
+.deck-stack {
+  width: 44px; height: 64px; border-radius: 7px;
+  background: repeating-linear-gradient(45deg, #c63b3b, #c63b3b 4px, #f4f4f0 4px, #f4f4f0 8px);
+  border: 2px solid #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 900; color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+  margin-left: -26px;
+}
+.bito-area {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  width: 42px; height: 60px; border-radius: 7px;
+  border: 1.5px dashed rgba(255,255,255,0.35);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; color: rgba(255,255,255,0.65); text-align: center;
+}
+.board-pairs {
+  display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 10px; max-width: 260px;
+}
+.pair-slot { position: relative; width: 54px; height: 78px; }
+.play-card {
+  width: 54px; height: 78px; background: #faf9f5; color: #182026;
+  border-radius: 7px; border: 1px solid rgba(0,0,0,0.28);
+  box-shadow: 0 3px 8px rgba(0,0,0,0.32);
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 4px 5px; font-weight: 900; font-size: 14px; line-height: 1;
+  cursor: pointer; transition: transform 0.15s ease;
+}
+.play-card.red { color: #d32f2f; }
+.pair-slot .def-card {
+  position: absolute; top: 10px; left: 12px; transform: rotate(8deg);
+}
+.turn-banner {
+  position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+  background: rgba(18, 28, 38, 0.75); padding: 4px 12px;
+  border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+
+.bottom-zone { display: flex; flex-direction: column; gap: 6px; }
+.actions-bar {
+  display: flex; justify-content: center; gap: 10px;
+  min-height: 36px; padding: 0 12px;
+}
+.action-btn {
+  background: #ffffff; color: #182430; border: none; border-radius: 10px;
+  padding: 8px 18px; font-size: 14px; font-weight: 800;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.28); cursor: pointer;
+}
+.action-btn.take { background: #ffdf6b; }
+
+.hand-fan {
+  display: flex; justify-content: center; align-items: flex-end;
+  height: 92px; padding: 0 12px;
+}
+.hand-fan .play-card {
+  width: 62px; height: 90px; margin-left: -18px;
+  font-size: 16px; border-radius: 9px;
+}
+.hand-fan .play-card:first-child { margin-left: 0; }
+
+.dock {
+  background: #f4f5f7; color: #1c2833;
+  border-top-left-radius: 18px; border-top-right-radius: 18px;
+  padding: 6px 12px 10px; display: flex; align-items: center;
+  justify-content: space-between; box-shadow: 0 -4px 16px rgba(0,0,0,0.25);
+}
+.dock-me { display: flex; align-items: center; gap: 8px; }
+.dock-avatar {
+  width: 44px; height: 44px; border-radius: 10px;
+  border: 2px solid #4cd964; background: #243647; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; overflow: hidden;
+}
+.dock-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.dock-name { font-size: 12px; font-weight: 800; }
+.dock-coins { font-size: 12px; font-weight: 700; color: #526373; }
+.dock-tools { display: flex; gap: 8px; }
+.tool-btn {
+  background: #e7ecef; border: 1px solid #cfd8df; border-radius: 10px;
+  padding: 6px 10px; font-size: 12px; font-weight: 800; color: #1c2833; cursor: pointer;
+}
+</style>
+</head>
+<body>
+<div id="splash-screen">
+<img src="splash.webp" alt="DURAK Card Game" onerror="this.style.display='none'" />
+<div class="splash-loader">
+  <div class="spinner"></div>
+  <span id="splash-text">Загрузка...</span>
+</div>
+</div>
+
+<div id="app">
+<div id="lobby-screen">
+  <div class="lobby-top">
+    <div class="lobby-user">
+      <div class="lobby-avatar" id="lobby-avatar">Р</div>
+      <div>
+        <div id="lobby-username" style="font-weight:800;font-size:15px;">Игрок</div>
+        <div style="font-size:11px;opacity:0.8;" id="ws-badge">Подключение...</div>
+      </div>
+    </div>
+    <div class="lobby-balances">
+      <span>🪙 25</span>
+      <span>💎 3.83K</span>
+    </div>
+  </div>
+
+  <div class="lobby-card">
+    <div class="lobby-title">ДУРАК ОНЛАЙН</div>
+    <div class="lobby-sub" id="lobby-room-info">Подкидной · 36 карт · 2 игрока</div>
+    <button class="btn-primary" id="btn-play">Играть</button>
+    <button class="btn-secondary" id="btn-restart-round">Новая раздача</button>
+  </div>
+
+  <div style="text-align:center;font-size:12px;opacity:0.8;" id="lobby-hint">
+    Откройте бота на втором устройстве или вкладке для игры вдвоём
+  </div>
+</div>
+
+<div id="game-screen">
+  <div class="opponents-row" id="opponents"></div>
+
+  <div class="table-zone">
+    <div class="turn-banner" id="turn-banner">Ожидание игроков...</div>
+    <div class="deck-area">
+      <div class="trump-card-under" id="trump-under">♥</div>
+      <div class="deck-stack" id="deck-count">18</div>
+    </div>
+    <div class="board-pairs" id="table"></div>
+    <div class="bito-area" id="bito-area">Бито</div>
+  </div>
+
+  <div class="bottom-zone">
+    <div class="actions-bar" id="actions"></div>
+    <div class="hand-fan" id="hand"></div>
+    <div class="dock">
+      <div class="dock-me">
+        <div class="dock-avatar" id="dock-avatar">Р</div>
+        <div>
+          <div class="dock-name" id="dock-name">Игрок</div>
+          <div class="dock-coins">🪙 25 · 💎 3.83K</div>
+        </div>
+      </div>
+      <div class="dock-tools">
+        <button class="tool-btn" id="btn-restart-table">Рестарт</button>
+        <button class="tool-btn" id="btn-to-lobby">Лобби</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) {
+  try {
+    tg.ready();
+    tg.expand();
+  } catch (e) {}
+}
+
+function hideSplash() {
+  const splash = document.getElementById('splash-screen');
+  if (splash) splash.classList.add('hidden');
+}
+
+setTimeout(hideSplash, 1800);
+
+const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+const displayName = tgUser
+  ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ')
+  : 'Игрок';
+
+document.getElementById('lobby-username').textContent = displayName;
+document.getElementById('dock-name').textContent = displayName;
+const initial = displayName.charAt(0).toUpperCase() || 'И';
+
+if (tgUser && tgUser.photo_url) {
+  document.getElementById('lobby-avatar').innerHTML = `<img src="${tgUser.photo_url}" alt="" />`;
+  document.getElementById('dock-avatar').innerHTML = `<img src="${tgUser.photo_url}" alt="" />`;
+} else {
+  document.getElementById('lobby-avatar').textContent = initial;
+  document.getElementById('dock-avatar').textContent = initial;
+}
+
+const SUITS = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' };
+const RANKS = { 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'В', 12: 'Д', 13: 'К', 14: 'Т' };
+
+const savedUid = localStorage.getItem('durak_uid') || ('u_' + Math.random().toString(36).slice(2, 10));
+localStorage.setItem('durak_uid', savedUid);
+const uid = (tgUser && tgUser.id) ? String(tgUser.id) : savedUid;
+const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+const wsUrl = `${wsProtocol}//${location.host}/?uid=${encodeURIComponent(uid)}&name=${encodeURIComponent(displayName)}`;
+
+let ws = null;
+let state = null;
+let enteredTable = false;
+
+function connectWs() {
+  ws = new WebSocket(wsUrl);
+
+  ws.onopen = () => {
+    document.getElementById('splash-text').textContent = 'Готово!';
+    document.getElementById('ws-badge').textContent = 'Онлайн';
+    setTimeout(hideSplash, 400);
+  };
+
+  ws.onclose = () => {
+    document.getElementById('ws-badge').textContent = 'Переподключение...';
+    setTimeout(connectWs, 1500);
+  };
+
+  ws.onerror = () => {
+    document.getElementById('ws-badge').textContent = 'Ошибка сети';
+  };
+
+  ws.onmessage = (ev) => {
+    try {
+      const data = JSON.parse(ev.data);
+      if (data.type === 'state') {
+        state = data;
+        updateLobbyStatus();
+        render();
+      } else if (data.type === 'error') {
+        alert(data.message);
+      }
+    } catch (e) {}
+  };
+}
+
+connectWs();
+
+function updateLobbyStatus() {
+  if (!state) return;
+  document.getElementById('lobby-room-info').textContent =
+    `Игроков за столом: ${state.playersCount || 1}/2 · Козырь: ${SUITS[state.trumpSuit] || '—'}`;
+}
+
+document.getElementById('btn-play').onclick = () => {
+  enteredTable = true;
+  document.getElementById('lobby-screen').classList.add('hidden');
+  document.getElementById('game-screen').classList.add('active');
+  render();
+};
+
+document.getElementById('btn-to-lobby').onclick = () => {
+  enteredTable = false;
+  document.getElementById('game-screen').classList.remove('active');
+  document.getElementById('lobby-screen').classList.remove('hidden');
+};
+
+function send(obj) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(obj));
+  }
+}
+
+document.getElementById('btn-restart-round').onclick = () => send({ type: 'restart' });
+document.getElementById('btn-restart-table').onclick = () => send({ type: 'restart' });
+
+function cardMarkup(c, extraClass = '') {
+  const isRed = c.suit === 'hearts' || c.suit === 'diamonds';
+  const r = RANKS[c.rank];
+  const s = SUITS[c.suit];
+  return `
+    <div class="play-card ${isRed ? 'red' : ''} ${extraClass}" data-id="${c.id}">
+      <div>${r}${s}</div>
+      <div style="align-self:center;font-size:20px;">${s}</div>
+      <div style="align-self:flex-end;transform:rotate(180deg);">${r}${s}</div>
+    </div>
+  `;
+}
+
+function render() {
+  if (!enteredTable) return;
+
+  const oppEl = document.getElementById('opponents');
+  const banner = document.getElementById('turn-banner');
+  const tableEl = document.getElementById('table');
+  const actEl = document.getElementById('actions');
+  const handEl = document.getElementById('hand');
+
+  if (!state) {
+    banner.textContent = 'Подключаемся к столу...';
+    return;
+  }
+
+  const oppActive = state.status === 'playing' && !state.isAttacker && !state.isDefender;
+  oppEl.innerHTML = `
+    <div class="opp-box">
+      <div class="opp-status">${state.playersCount < 2 ? 'Ждём' : (oppActive ? 'Ход' : 'Ждёт')}</div>
+      <div class="opp-card ${oppActive ? 'active-turn' : ''}">${state.playersCount < 2 ? '?' : 'ИГР'}</div>
+      <div class="opp-name">${state.oppName || 'Соперник'}</div>
+      <div class="opp-cards-count">Карт: ${state.oppCount || 0}</div>
+    </div>
+  `;
+
+  if (state.status === 'waiting') {
+    banner.textContent = `Ждём второго игрока (${state.playersCount || 1}/2)...`;
+  } else if (state.status === 'playing') {
+    banner.textContent = state.isAttacker
+      ? 'Ваш ход: атакуйте'
+      : state.isDefender
+        ? 'Ваш ход: отбивайтесь'
+        : 'Ход соперника';
+  } else if (state.status === 'finished') {
+    banner.textContent = `Игра окончена! Победитель: ${state.winner}`;
+  }
+
+  const trumpUnder = document.getElementById('trump-under');
+  if (state.trumpCard) {
+    const tRed = state.trumpCard.suit === 'hearts' || state.trumpCard.suit === 'diamonds';
+    trumpUnder.className = `trump-card-under ${tRed ? 'red' : ''}`;
+    trumpUnder.textContent = `${RANKS[state.trumpCard.rank]}${SUITS[state.trumpCard.suit]}`;
+  }
+  document.getElementById('deck-count').textContent = state.deckCount ?? 0;
+
+  tableEl.innerHTML = '';
+  (state.table || []).forEach((p) => {
+    const slot = document.createElement('div');
+    slot.className = 'pair-slot';
+    slot.innerHTML = cardMarkup(p.attack) + (p.defend ? cardMarkup(p.defend, 'def-card') : '');
+    tableEl.appendChild(slot);
+  });
+
+  actEl.innerHTML = '';
+  if (state.status === 'playing' && state.isAttacker && (state.table || []).length > 0 && state.table.every((p) => p.defend)) {
+    const b = document.createElement('button');
+    b.className = 'action-btn';
+    b.textContent = 'Бито';
+    b.onclick = () => send({ type: 'pass' });
+    actEl.appendChild(b);
+  }
+  if (state.status === 'playing' && state.isDefender && (state.table || []).length > 0) {
+    const b = document.createElement('button');
+    b.className = 'action-btn take';
+    b.textContent = 'Взять';
+    b.onclick = () => send({ type: 'take' });
+    actEl.appendChild(b);
+  }
+
+  handEl.innerHTML = '';
+  (state.myHand || []).forEach((c) => {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = cardMarkup(c);
+    const cardNode = wrap.firstElementChild;
+    cardNode.onclick = () => {
+      if (state.isAttacker) send({ type: 'attack', cardId: c.id });
+      else if (state.isDefender) send({ type: 'defend', cardId: c.id });
+    };
+    handEl.appendChild(cardNode);
+  });
+}
+</script>
+</body>
+</html>

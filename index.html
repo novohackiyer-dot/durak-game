@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Дурак — тест</title>
+  <style>
+    body { font-family: sans-serif; background: #143d26; color: #fff; padding: 16px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+    .card {
+      background: #fff; color: #111; border: none; border-radius: 8px;
+      padding: 10px 12px; font-size: 16px; font-weight: bold; cursor: pointer;
+    }
+    .red { color: #c62828; }
+    .pair { background: rgba(255,255,255,0.12); padding: 8px; border-radius: 8px; }
+    button.action { padding: 10px 16px; font-size: 15px; border-radius: 8px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div id="info">Подключение...</div>
+  <div id="status"></div>
+
+  <h3>Стол</h3>
+  <div id="table" class="row"></div>
+
+  <div class="row" id="actions"></div>
+
+  <h3>Ваши карты</h3>
+  <div id="hand" class="row"></div>
+
+  <script>
+    const SUITS = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' };
+    const RANKS = { 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'В', 12: 'Д', 13: 'К', 14: 'Т' };
+    const ws = new WebSocket(`ws://${location.host}`);
+    let state = null;
+
+    function send(obj) {
+      ws.send(JSON.stringify(obj));
+    }
+
+    function render() {
+      if (!state) return;
+      document.getElementById('info').textContent =
+        `${state.myName} | Козырь: ${SUITS[state.trumpSuit]} | В колоде: ${state.deckCount} | У соперника: ${state.oppCount}`;
+
+      let st = '';
+      if (state.status === 'waiting') st = 'Ждём второго игрока (откройте эту же страницу в другом окне или вкладке)';
+      if (state.status === 'playing') st = state.isAttacker ? 'Ваш ход: атакуйте' : state.isDefender ? 'Ваш ход: отбивайтесь' : 'Ход соперника';
+      if (state.status === 'finished') st = `Игра окончена! Победитель: ${state.winner}`;
+      document.getElementById('status').textContent = st;
+
+      const tableEl = document.getElementById('table');
+      tableEl.innerHTML = '';
+      state.table.forEach((p) => {
+        const box = document.createElement('div');
+        box.className = 'pair';
+        const aRed = p.attack.suit === 'hearts' || p.attack.suit === 'diamonds';
+        const dRed = p.defend && (p.defend.suit === 'hearts' || p.defend.suit === 'diamonds');
+        box.innerHTML = `
+          <div class="${aRed ? 'red' : ''}">Атака: ${RANKS[p.attack.rank]}${SUITS[p.attack.suit]}</div>
+          <div class="${dRed ? 'red' : ''}">Защита: ${p.defend ? RANKS[p.defend.rank] + SUITS[p.defend.suit] : '—'}</div>
+        `;
+        tableEl.appendChild(box);
+      });
+
+      const actEl = document.getElementById('actions');
+      actEl.innerHTML = '';
+      if (state.status === 'playing' && state.isAttacker && state.table.length > 0 && state.table.every((p) => p.defend)) {
+        const b = document.createElement('button');
+        b.className = 'action';
+        b.textContent = 'Бито';
+        b.onclick = () => send({ type: 'pass' });
+        actEl.appendChild(b);
+      }
+      if (state.status === 'playing' && state.isDefender && state.table.length > 0) {
+        const b = document.createElement('button');
+        b.className = 'action';
+        b.textContent = 'Взять';
+        b.onclick = () => send({ type: 'take' });
+        actEl.appendChild(b);
+      }
+
+      const handEl = document.getElementById('hand');
+      handEl.innerHTML = '';
+      state.myHand.forEach((c) => {
+        const btn = document.createElement('button');
+        const isRed = c.suit === 'hearts' || c.suit === 'diamonds';
+        btn.className = `card ${isRed ? 'red' : ''}`;
+        btn.textContent = `${RANKS[c.rank]}${SUITS[c.suit]}`;
+        btn.onclick = () => {
+          if (state.isAttacker) send({ type: 'attack', cardId: c.id });
+          else if (state.isDefender) send({ type: 'defend', cardId: c.id });
+        };
+        handEl.appendChild(btn);
+      });
+    }
+
+    ws.onmessage = (ev) => {
+      const data = JSON.parse(ev.data);
+      if (data.type === 'state') {
+        state = data;
+        render();
+      } else if (data.type === 'error') {
+        alert(data.message);
+      }
+    };
+  </script>
+</body>
+</html>

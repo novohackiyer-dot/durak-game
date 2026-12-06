@@ -31,7 +31,7 @@
   <script>
     const SUITS = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' };
     const RANKS = { 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'В', 12: 'Д', 13: 'К', 14: 'Т' };
-    const ws = new WebSocket(`ws://${location.host}`);
+    const ws = new WebSocket(`wss://${location.host}`);
     let state = null;
 
     function send(obj) {

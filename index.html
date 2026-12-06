@@ -269,6 +269,7 @@
           </div>
         </div>
         <button class="btn-primary" id="btn-play">Играть</button>
+        <button class="opt-btn" style="padding:12px;font-size:14px;" id="btn-play-bot">🤖 Играть с ботом</button>
       </div>
       <div style="text-align:center;font-size:12px;opacity:0.8;">
         Изменение правил сразу перезапускает раздачу за столом
@@ -387,6 +388,13 @@
       enteredTable = true;
       document.getElementById('lobby-screen').classList.add('hidden');
       document.getElementById('game-screen').classList.add('active');
+      render();
+    };
+    document.getElementById('btn-play-bot').onclick = () => {
+      enteredTable = true;
+      document.getElementById('lobby-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.add('active');
+      send({ type: 'play_vs_bot' });
       render();
     };
     document.getElementById('btn-to-lobby').onclick = () => {

@@ -33,6 +33,86 @@
       top: 10px;
       left: 12px;
     }
+    @keyframes dealToHand {
+      0% {
+        opacity: 0;
+        transform: translate3d(-55px, -36px, 0) scale(0.78) rotate(-14deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, var(--lift, 0px), 0) scale(1) rotate(var(--rot, 0deg));
+      }
+    }
+    @keyframes flyToTable {
+      0% {
+        opacity: 0.7;
+        transform: translate3d(0, 56px, 0) scale(0.84) rotate(-6deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, var(--lift, 0px), 0) scale(1) rotate(var(--rot, 0deg));
+      }
+    }
+    @keyframes flyDefend {
+      0% {
+        opacity: 0.75;
+        transform: translate3d(-16px, 44px, 0) scale(0.84) rotate(-4deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, var(--lift, 0px), 0) scale(1) rotate(var(--rot, 8deg));
+      }
+    }
+    @keyframes collectToBito {
+      0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(125px, -12px, 0) scale(0.62) rotate(18deg);
+      }
+    }
+    @keyframes collectToPlayer {
+      0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(0, 115px, 0) scale(0.68) rotate(-8deg);
+      }
+    }
+    @keyframes collectToOpponent {
+      0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(0, -115px, 0) scale(0.68) rotate(8deg);
+      }
+    }
+
+    .hand-fan .play-card.card-enter {
+      animation: dealToHand 0.36s cubic-bezier(0.18, 0.89, 0.32, 1.08) both;
+    }
+    .board-pairs .play-card.card-enter {
+      animation: flyToTable 0.32s cubic-bezier(0.18, 0.89, 0.32, 1.06) both;
+    }
+    .pair-slot .def-card.card-enter {
+      animation: flyDefend 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.06) both;
+    }
+    .board-pairs.sweep-bito .pair-slot {
+      animation: collectToBito 0.38s cubic-bezier(0.32, 0, 0.67, 1) forwards;
+    }
+    .board-pairs.sweep-take-me .pair-slot {
+      animation: collectToPlayer 0.38s cubic-bezier(0.32, 0, 0.67, 1) forwards;
+    }
+    .board-pairs.sweep-take-opp .pair-slot {
+      animation: collectToOpponent 0.38s cubic-bezier(0.32, 0, 0.67, 1) forwards;
+    }
+
     .play-card.dragging {
       position: fixed;
       z-index: 999;
@@ -434,7 +514,21 @@
       ws.onmessage = (ev) => {
         try {
           const data = JSON.parse(ev.data);
-          if (data.type === 'state') { state = data; syncOptionsUI(); render(); }
+          if (data.type === 'state') {
+            const hadCardsOnTable = state && (state.table || []).length > 0;
+            const nowEmptyTable = (data.table || []).length === 0;
+            const oppTook = hadCardsOnTable && nowEmptyTable && !data.isDefender && (data.others?.[0]?.cardsCount || 0) > (state.others?.[0]?.cardsCount || 0);
+            const bitoHappened = hadCardsOnTable && nowEmptyTable && !oppTook;
+            state = data;
+            syncOptionsUI();
+            if (oppTook) {
+              animateTableSweep('sweep-take-opp', render);
+            } else if (bitoHappened) {
+              animateTableSweep('sweep-bito', render);
+            } else {
+              render();
+            }
+          }
           else if (data.type === 'reaction') { showReaction(data.fromName, data.emoji); }
           else if (data.type === 'error') alert(data.message);
         } catch (e) {}
@@ -517,6 +611,26 @@
       renderRaf = requestAnimationFrame(renderNow);
     }
 
+    let prevTableLen = 0;
+    let prevHandIds = new Set();
+    let sweepLockTimer = null;
+
+    function animateTableSweep(kind, callback) {
+      const tableEl = document.getElementById('table');
+      if (!tableEl || tableEl.children.length === 0) {
+        callback();
+        return;
+      }
+      tableEl.classList.remove('sweep-bito', 'sweep-take-me', 'sweep-take-opp');
+      void tableEl.offsetWidth;
+      tableEl.classList.add(kind);
+      clearTimeout(sweepLockTimer);
+      sweepLockTimer = setTimeout(() => {
+        tableEl.classList.remove('sweep-bito', 'sweep-take-me', 'sweep-take-opp');
+        callback();
+      }, 360);
+    }
+
     function renderNow() {
       renderRaf = null;
       if (!enteredTable || !state) return;
@@ -537,6 +651,9 @@
         else banner.textContent = 'Ход других игроков';
       } else if (state.status === 'finished') banner.textContent = `Игра окончена! Победитель: ${state.winner}`;
 
+      if ((state.table || []).length === 0 && (state.deckCount ?? 0) >= 18) {
+        seenCardIds.clear();
+      }
       const trumpUnder = document.getElementById('trump-under');
       if (state.trumpCard) {
         const tRed = state.trumpCard.suit === 'hearts' || state.trumpCard.suit === 'diamonds';
@@ -559,13 +676,13 @@
       if (state.status === 'playing' && state.isAttacker && (state.table || []).length > 0 && state.table.every((p) => p.defend)) {
         const b = document.createElement('button');
         b.className = 'action-btn'; b.textContent = 'Бито';
-        b.onclick = () => send({ type: 'pass' });
+        b.onclick = () => animateTableSweep('sweep-bito', () => send({ type: 'pass' }));
         actEl.appendChild(b);
       }
       if (state.status === 'playing' && state.isDefender && (state.table || []).length > 0) {
         const takeBtn = document.createElement('button');
         takeBtn.className = 'action-btn take'; takeBtn.textContent = 'Взять';
-        takeBtn.onclick = () => { transferModeSelected = false; send({ type: 'take' }); };
+        takeBtn.onclick = () => { transferModeSelected = false; animateTableSweep('sweep-take-me', () => send({ type: 'take' })); };
         actEl.appendChild(takeBtn);
         if (state.settings?.mode === 'pass' && !state.table.some((item) => item.defend)) {
           const trBtn = document.createElement('button');

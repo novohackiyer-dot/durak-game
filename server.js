@@ -85,6 +85,12 @@ function checkFinish() {
   const activePlayers = players.filter((p) => p.hand.length > 0);
   if (activePlayers.length <= 1) {
     status = 'finished';
+  if (!settledRound && currentPot > 0) {
+    settledRound = true;
+    const winPlayer = players.find((pl) => pl.hand.length === 0) || players.find((pl) => !pl.isBot);
+    if (winPlayer) winPlayer.coins = (winPlayer.coins ?? 0) + currentPot;
+    currentPot = 0;
+  }
     winner = activePlayers.length === 1 ? activePlayers[0].name : 'Ничья';
   }
 }
@@ -258,6 +264,7 @@ function sendState() {
       myIndex: idx,
       myName: p.name,
       settings: roomSettings,
+      pot: currentPot,
       trumpSuit,
       trumpCard,
       deckCount: deck.length,
@@ -366,6 +373,7 @@ wss.on('connection', (ws, req) => {
       players = players.filter((p) => !p.isBot);
       const human = players.find((p) => p.ws === ws);
       if (!human) return;
+      if (typeof human.coins !== 'number') human.coins = 100;
       const neededBots = Math.max(1, Math.min(roomSettings.maxPlayers, 2) - players.length);
       for (let i = 0; i < neededBots; i++) {
         players.push({
@@ -373,12 +381,41 @@ wss.on('connection', (ws, req) => {
           name: i === 0 ? 'Бот Василий' : `Бот ${i + 1}`,
           ws: null,
           isBot: true,
+          coins: 500,
           hand: []
         });
       }
       initRound();
       sendState();
       setTimeout(runBotTurnIfNeeded, 850);
+      return;
+    }
+
+    if (msg.type === 'start_match') {
+      const stake = roomSettings.stake || 25;
+      const activeHumans = players.filter((p) => !p.isBot);
+      if (activeHumans.length < 2) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'error', message: `Ожидание второго игрока на ставку ${stake} 🪙` }));
+        }
+        sendState();
+        return;
+      }
+      for (const pl of activeHumans) {
+        if ((pl.coins ?? 100) < stake) {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'error', message: `У одного из игроков не хватает монет на ставку ${stake} 🪙` }));
+          }
+          return;
+        }
+      }
+      for (const pl of activeHumans) {
+        pl.coins = (pl.coins ?? 100) - stake;
+      }
+      currentPot = stake * activeHumans.length;
+      settledRound = false;
+      initRound();
+      sendState();
       return;
     }
 

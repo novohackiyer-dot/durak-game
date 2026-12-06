@@ -549,6 +549,18 @@
       </div>
 
       <div class="ref-panel" id="panel-settings">
+                <div class="opt-group">
+          <div class="opt-label">Ставка за партию (сколько вы — столько же соперник)</div>
+          <div class="opt-row" id="stake-opts">
+            <button class="opt-btn active" data-stake="25">25 🪙</button>
+            <button class="opt-btn" data-stake="50">50 🪙</button>
+            <button class="opt-btn" data-stake="100">100 🪙</button>
+            <button class="opt-btn" data-stake="250">250 🪙</button>
+          </div>
+          <div id="stake-summary" style="font-size:11px;opacity:0.9;margin-top:2px;">
+            Ваша ставка: 25 🪙 · Соперник: 25 🪙 · Банк: 50 🪙
+          </div>
+        </div>
         <div class="opt-group">
           <div class="opt-label">Режим игры</div>
           <div class="opt-row" id="mode-opts">
@@ -728,6 +740,10 @@
             const oppTook = hadCardsOnTable && nowEmptyTable && !data.isDefender && (data.others?.[0]?.cardsCount || 0) > (state.others?.[0]?.cardsCount || 0);
             const bitoHappened = hadCardsOnTable && nowEmptyTable && !oppTook;
             state = data;
+            if (Array.isArray(data.players)) {
+              const meObj = data.players.find((pl) => pl.uid === uid || pl.name === displayName);
+              if (meObj && typeof meObj.coins === 'number') { coins = meObj.coins; syncWallets(); }
+            }
             syncOptionsUI();
             if (oppTook) {
               animateTableSweep('sweep-take-opp', render);
@@ -759,7 +775,46 @@
     document.querySelectorAll('#deck-opts .opt-btn').forEach((btn) => { btn.onclick = () => send({ type: 'set_settings', deckSize: Number(btn.dataset.deck) }); });
     document.querySelectorAll('#players-opts .opt-btn').forEach((btn) => { btn.onclick = () => send({ type: 'set_settings', maxPlayers: Number(btn.dataset.players) }); });
 
+    
+    let selectedStake = 25;
+    function updateStakeSummary() {
+      const stake = (state && state.settings && state.settings.stake) ? Number(state.settings.stake) : selectedStake;
+      selectedStake = stake;
+      document.querySelectorAll('#stake-opts .opt-btn').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.stake) === stake);
+      });
+      const potVal = (state && typeof state.pot === 'number' && state.pot > 0) ? state.pot : stake * 2;
+      const sumEl = document.getElementById('stake-summary');
+      if (sumEl) {
+        sumEl.textContent = `Ваша ставка: ${stake} 🪙 · Соперник: ${stake} 🪙 · Банк: ${potVal} 🪙`;
+      }
+      const metaEl = document.getElementById('lobby-room-info');
+      if (metaEl && state && state.settings) {
+        const modeText = state.settings.mode === 'pass' ? 'Переводной' : 'Подкидной';
+        metaEl.textContent = `Игроков за столом: ${state.playersCount || 1}/${state.settings.maxPlayers} · Ставка ${stake} 🪙 · ${modeText} · ${state.settings.deckSize} карт`;
+      }
+    }
+
+    document.querySelectorAll('#stake-opts .opt-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const st = Number(btn.dataset.stake) || 25;
+        if (coins < st) {
+          alert(`Недостаточно монет (${coins} 🪙). Нажмите + у монет, чтобы пополнить.`);
+          return;
+        }
+        selectedStake = st;
+        send({ type: 'set_settings', stake: st });
+        updateStakeSummary();
+      };
+    });
+
     document.getElementById('btn-play').onclick = () => {
+      if (coins < selectedStake) {
+        alert(`Недостаточно монет для ставки ${selectedStake} 🪙`);
+        return;
+      }
+      send({ type: 'set_settings', stake: selectedStake });
+      send({ type: 'start_match' });
       enteredTable = true;
       document.getElementById('lobby-screen').classList.add('hidden');
       document.getElementById('game-screen').classList.add('active');

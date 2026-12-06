@@ -46,9 +46,13 @@ function canBeat(attackCard, defendCard, trumpSuit) {
 }
 
 const roomSettings = {
-  mode: 'throw', // 'throw' | 'pass'
-  deckSize: 36,  // 24 | 36 | 52
-  maxPlayers: 2  // 2..6
+  mode: 'throw',
+  modes: ['подкидной'],
+  deckSize: 36,
+  maxPlayers: 2,
+  stake: 100,
+  speed: 1,
+  isPrivate: false
 };
 
 let deck = [];
@@ -432,14 +436,19 @@ wss.on('connection', (ws, req) => {
     }
 
     if (msg.type === 'set_settings') {
-      if (msg.mode === 'throw' || msg.mode === 'pass') roomSettings.mode = msg.mode;
-      if ([24, 36, 52].includes(Number(msg.deckSize))) roomSettings.deckSize = Number(msg.deckSize);
-      const mp = Number(msg.maxPlayers);
-      if (mp >= 2 && mp <= 6 && mp >= players.length) roomSettings.maxPlayers = mp;
-      initRound();
-      sendState();
-      return;
-    }
+  if (msg.mode === 'throw' || msg.mode === 'pass') roomSettings.mode = msg.mode;
+  if (Array.isArray(msg.modes) && msg.modes.length > 0) roomSettings.modes = msg.modes;
+  if ([24, 36, 52].includes(Number(msg.deckSize))) roomSettings.deckSize = Number(msg.deckSize);
+  const mp = Number(msg.maxPlayers);
+  if (mp >= 2 && mp <= 6 && mp >= players.length) roomSettings.maxPlayers = mp;
+  const st = Number(msg.stake);
+  if (Number.isFinite(st) && st >= 100 && st <= 10000000) roomSettings.stake = st;
+  if (msg.speed === 1 || msg.speed === 2) roomSettings.speed = msg.speed;
+  if (typeof msg.isPrivate === 'boolean') roomSettings.isPrivate = msg.isPrivate;
+  initRound();
+  sendState();
+  return;
+}
 
     if (msg.type === 'restart') {
       initRound();

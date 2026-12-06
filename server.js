@@ -175,7 +175,7 @@ function runBotTurnIfNeeded() {
         defender.hand.splice(pos, 1);
         undefendedPair.defend = defCard;
         sendState();
-        setTimeout(runBotTurnIfNeeded, 550);
+        setTimeout(runBotTurnIfNeeded, 750);
         return;
       } else {
         // Бот берёт карты со стола
@@ -191,7 +191,7 @@ function runBotTurnIfNeeded() {
           defenderIdx = nextActiveIndex(attackerIdx, 1);
         }
         sendState();
-        setTimeout(runBotTurnIfNeeded, 550);
+        setTimeout(runBotTurnIfNeeded, 750);
         return;
       }
     }
@@ -212,7 +212,7 @@ function runBotTurnIfNeeded() {
           defenderIdx = nextActiveIndex(attackerIdx, 1);
         }
         sendState();
-        setTimeout(runBotTurnIfNeeded, 550);
+        setTimeout(runBotTurnIfNeeded, 750);
         return;
       }
 
@@ -222,7 +222,7 @@ function runBotTurnIfNeeded() {
         attacker.hand.splice(pos, 1);
         table.push({ attack: atkCard, defend: null });
         sendState();
-        setTimeout(runBotTurnIfNeeded, 550);
+        setTimeout(runBotTurnIfNeeded, 750);
         return;
       } else if (!isOpening && allDefended) {
         table = [];
@@ -233,7 +233,7 @@ function runBotTurnIfNeeded() {
           defenderIdx = nextActiveIndex(attackerIdx, 1);
         }
         sendState();
-        setTimeout(runBotTurnIfNeeded, 550);
+        setTimeout(runBotTurnIfNeeded, 750);
         return;
       }
     }
@@ -378,7 +378,7 @@ wss.on('connection', (ws, req) => {
       }
       initRound();
       sendState();
-      setTimeout(runBotTurnIfNeeded, 500);
+      setTimeout(runBotTurnIfNeeded, 650);
       return;
     }
 
@@ -445,7 +445,7 @@ wss.on('connection', (ws, req) => {
       p.hand.splice(pos, 1);
       table.push({ attack: card, defend: null });
       sendState();
-      setTimeout(runBotTurnIfNeeded, 550);
+      setTimeout(runBotTurnIfNeeded, 750);
     }
 
     if (msg.type === 'transfer' && playerIdx === defenderIdx && roomSettings.mode === 'pass') {
@@ -485,7 +485,7 @@ wss.on('connection', (ws, req) => {
       p.hand.splice(pos, 1);
       pair.defend = card;
       sendState();
-      setTimeout(runBotTurnIfNeeded, 550);
+      setTimeout(runBotTurnIfNeeded, 750);
     }
 
     if (msg.type === 'pass' && playerIdx === attackerIdx) {
@@ -498,7 +498,7 @@ wss.on('connection', (ws, req) => {
         defenderIdx = nextActiveIndex(attackerIdx, 1);
       }
       sendState();
-      setTimeout(runBotTurnIfNeeded, 550);
+      setTimeout(runBotTurnIfNeeded, 750);
     }
 
     if (msg.type === 'take' && playerIdx === defenderIdx) {
@@ -516,7 +516,7 @@ wss.on('connection', (ws, req) => {
         defenderIdx = nextActiveIndex(attackerIdx, 1);
       }
       sendState();
-      setTimeout(runBotTurnIfNeeded, 550);
+      setTimeout(runBotTurnIfNeeded, 750);
     }
   });
 });

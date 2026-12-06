@@ -676,6 +676,7 @@
     </div>
 
     <div id="game-screen">
+<div id="game-pot-badge" style="padding:6px 12px;margin:4px auto;border-radius:10px;background:rgba(20,30,42,0.85);color:#fff;font-size:12px;font-weight:700;text-align:center;">Ставка: — | Банк: 0</div>
       <div class="opponents-row" id="opponents"></div>
       <div class="table-zone">
         <div class="turn-banner" id="turn-banner">Ожидание игроков...</div>
@@ -1018,6 +1019,12 @@
     let renderRaf = null;
 
     function render() {
+  const potEl = document.getElementById("game-pot-badge");
+  if (potEl) {
+    const st = (typeof state !== "undefined" && state && state.stake) ? state.stake : (typeof roomSettings !== "undefined" && roomSettings && roomSettings.stake ? roomSettings.stake : 25);
+    const pt = (typeof state !== "undefined" && state && typeof state.pot === "number") ? state.pot : ((typeof currentPot === "number") ? currentPot : 0);
+    potEl.textContent = "Ставка: " + st + " | Банк: " + pt;
+  }
       if (renderRaf) cancelAnimationFrame(renderRaf);
       renderRaf = requestAnimationFrame(renderNow);
     }

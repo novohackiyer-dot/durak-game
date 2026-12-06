@@ -4,7 +4,7 @@ const path = require('path');
 const WebSocket = require('ws');
 
 const SUITS = ['hearts', 'diamonds', 'clubs', 'spades'];
-const RANKS = [6, 7, 8, 9, 10, 11, 12, 13, 14];
+const ALL_RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -16,10 +16,17 @@ const MIME_TYPES = {
   '.js': 'application/javascript; charset=utf-8'
 };
 
-function createDeck() {
+function getRanks(deckSize) {
+  if (deckSize === 24) return [9, 10, 11, 12, 13, 14];
+  if (deckSize === 52) return ALL_RANKS;
+  return [6, 7, 8, 9, 10, 11, 12, 13, 14];
+}
+
+function createDeck(deckSize = 36) {
+  const ranks = getRanks(deckSize);
   const deck = [];
   for (const suit of SUITS) {
-    for (const rank of RANKS) {
+    for (const rank of ranks) {
       deck.push({ suit, rank, id: `${rank}_${suit}` });
     }
   }
@@ -37,6 +44,12 @@ function canBeat(attackCard, defendCard, trumpSuit) {
   return defendCard.suit === trumpSuit && attackCard.suit !== trumpSuit;
 }
 
+const roomSettings = {
+  mode: 'throw', // 'throw' | 'pass'
+  deckSize: 36,  // 24 | 36 | 52
+  maxPlayers: 2  // 2..6
+};
+
 let deck = [];
 let trumpCard = null;
 let trumpSuit = null;
@@ -47,29 +60,17 @@ let defenderIdx = 1;
 let status = 'waiting';
 let winner = null;
 
-function initRound() {
-  deck = createDeck();
-  trumpCard = deck[0];
-  trumpSuit = trumpCard.suit;
-  table = [];
-  attackerIdx = 0;
-  defenderIdx = players.length > 1 ? 1 : 0;
-  winner = null;
-
-  for (const p of players) {
-    p.hand = [];
-  }
-
-  if (players.length >= 2) {
-    status = 'playing';
-    dealCards();
-  } else {
-    status = 'waiting';
-  }
+function nextActiveIndex(fromIdx, step = 1) {
+  if (players.length === 0) return 0;
+  return (fromIdx + step + players.length) % players.length;
 }
 
 function dealCards() {
-  const order = [attackerIdx, defenderIdx];
+  if (players.length === 0) return;
+  const order = [];
+  for (let i = 0; i < players.length; i++) {
+    order.push((attackerIdx + i) % players.length);
+  }
   for (const idx of order) {
     const p = players[idx];
     if (!p) continue;
@@ -81,28 +82,58 @@ function dealCards() {
 
 function checkFinish() {
   if (deck.length > 0 || players.length < 2) return;
-  const p0Empty = players[0].hand.length === 0;
-  const p1Empty = players[1].hand.length === 0;
-  if (p0Empty || p1Empty) {
+  const activePlayers = players.filter((p) => p.hand.length > 0);
+  if (activePlayers.length <= 1) {
     status = 'finished';
-    if (p0Empty && p1Empty) winner = 'Ничья';
-    else winner = p0Empty ? (players[0].name || 'Игрок 1') : (players[1].name || 'Игрок 2');
+    winner = activePlayers.length === 1 ? activePlayers[0].name : 'Ничья';
+  }
+}
+
+function initRound() {
+  deck = createDeck(roomSettings.deckSize);
+  trumpCard = deck[0] || null;
+  trumpSuit = trumpCard ? trumpCard.suit : 'hearts';
+  table = [];
+  winner = null;
+
+  for (const p of players) {
+    p.hand = [];
+  }
+
+  attackerIdx = 0;
+  defenderIdx = players.length > 1 ? 1 : 0;
+
+  if (players.length >= 2) {
+    status = 'playing';
+    dealCards();
+  } else {
+    status = 'waiting';
   }
 }
 
 function sendState() {
   players.forEach((p, idx) => {
     if (!p.ws || p.ws.readyState !== WebSocket.OPEN) return;
-    const opp = players[idx === 0 ? 1 : 0];
+    const others = players
+      .map((other, oIdx) => ({
+        index: oIdx,
+        name: other.name,
+        cardsCount: other.hand.length,
+        isAttacker: oIdx === attackerIdx,
+        isDefender: oIdx === defenderIdx
+      }))
+      .filter((item) => item.index !== idx);
+
     p.ws.send(JSON.stringify({
       type: 'state',
-      myName: p.name || `Игрок ${idx + 1}`,
-      oppName: opp ? (opp.name || `Игрок ${idx === 0 ? 2 : 1}`) : 'Соперник',
+      myIndex: idx,
+      myName: p.name,
+      settings: roomSettings,
       trumpSuit,
       trumpCard,
       deckCount: deck.length,
       myHand: p.hand,
-      oppCount: opp ? opp.hand.length : 0,
+      others,
       playersCount: players.length,
       table,
       isAttacker: attackerIdx === idx,
@@ -147,12 +178,11 @@ wss.on('connection', (ws, req) => {
     } catch {}
     players[existingIdx].ws = ws;
     if (clientName) players[existingIdx].name = clientName;
-    console.log(`Переподключился игрок ${players[existingIdx].name || clientKey}`);
     if (!trumpCard) initRound();
     sendState();
   } else {
-    if (players.length >= 2) {
-      ws.send(JSON.stringify({ type: 'error', message: 'Уже играют двое' }));
+    if (players.length >= roomSettings.maxPlayers) {
+      ws.send(JSON.stringify({ type: 'error', message: `Стол заполнен (${roomSettings.maxPlayers} игроков)` }));
       ws.close();
       return;
     }
@@ -164,16 +194,15 @@ wss.on('connection', (ws, req) => {
       ws,
       hand: []
     });
-    console.log(`Подключился ${players[idx].name} (всего: ${players.length})`);
 
-    if (players.length === 2) {
+    if (players.length >= 2) {
       initRound();
     } else {
       status = 'waiting';
       if (!trumpCard) {
-        deck = createDeck();
-        trumpCard = deck[0];
-        trumpSuit = trumpCard.suit;
+        deck = createDeck(roomSettings.deckSize);
+        trumpCard = deck[0] || null;
+        trumpSuit = trumpCard ? trumpCard.suit : 'hearts';
       }
     }
     sendState();
@@ -182,13 +211,16 @@ wss.on('connection', (ws, req) => {
   ws.on('close', () => {
     const idx = players.findIndex((p) => p.ws === ws);
     if (idx !== -1) {
-      console.log(`Отключился ${players[idx].name}`);
       players.splice(idx, 1);
       table = [];
-      attackerIdx = 0;
-      defenderIdx = 0;
       winner = null;
-      status = 'waiting';
+      if (players.length < 2) {
+        status = 'waiting';
+        attackerIdx = 0;
+        defenderIdx = 0;
+      } else {
+        initRound();
+      }
       sendState();
     }
   });
@@ -201,11 +233,19 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    if (msg.type === 'set_settings') {
+      if (msg.mode === 'throw' || msg.mode === 'pass') roomSettings.mode = msg.mode;
+      if ([24, 36, 52].includes(Number(msg.deckSize))) roomSettings.deckSize = Number(msg.deckSize);
+      const mp = Number(msg.maxPlayers);
+      if (mp >= 2 && mp <= 6 && mp >= players.length) roomSettings.maxPlayers = mp;
+      initRound();
+      sendState();
+      return;
+    }
+
     if (msg.type === 'restart') {
-      if (players.length >= 2) {
-        initRound();
-        sendState();
-      }
+      initRound();
+      sendState();
       return;
     }
 
@@ -235,6 +275,29 @@ wss.on('connection', (ws, req) => {
       sendState();
     }
 
+    if (msg.type === 'transfer' && playerIdx === defenderIdx && roomSettings.mode === 'pass') {
+      const hasDefended = table.some((item) => item.defend);
+      if (hasDefended || table.length === 0) return;
+
+      const nextDefIdx = nextActiveIndex(defenderIdx, 1);
+      const nextDef = players[nextDefIdx];
+      if (!nextDef || nextDef.hand.length < table.length + 1) return;
+
+      const p = players[playerIdx];
+      const pos = p.hand.findIndex((c) => c.id === msg.cardId);
+      if (pos === -1) return;
+      const card = p.hand[pos];
+
+      const sameRankEverywhere = table.every((item) => item.attack.rank === card.rank);
+      if (!sameRankEverywhere) return;
+
+      p.hand.splice(pos, 1);
+      table.push({ attack: card, defend: null });
+      attackerIdx = defenderIdx;
+      defenderIdx = nextDefIdx;
+      sendState();
+    }
+
     if (msg.type === 'defend' && playerIdx === defenderIdx) {
       const pair = table.find((item) => !item.defend);
       if (!pair) return;
@@ -257,9 +320,8 @@ wss.on('connection', (ws, req) => {
       dealCards();
       checkFinish();
       if (status === 'playing') {
-        const prev = attackerIdx;
-        attackerIdx = defenderIdx;
-        defenderIdx = prev;
+        attackerIdx = nextActiveIndex(defenderIdx, 0);
+        defenderIdx = nextActiveIndex(attackerIdx, 1);
       }
       sendState();
     }
@@ -274,6 +336,10 @@ wss.on('connection', (ws, req) => {
       table = [];
       dealCards();
       checkFinish();
+      if (status === 'playing') {
+        attackerIdx = nextActiveIndex(defenderIdx, 1);
+        defenderIdx = nextActiveIndex(attackerIdx, 1);
+      }
       sendState();
     }
   });

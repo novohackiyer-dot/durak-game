@@ -617,9 +617,39 @@
             <button class="opt-btn active" data-players="2">2</button>
             <button class="opt-btn" data-players="3">3</button>
             <button class="opt-btn" data-players="4">4</button>
+        <button class="opt-btn" data-players="5">5</button>
             <button class="opt-btn" data-players="6">6</button>
           </div>
-        </div>
+        
+  <div class="opt-group" id="pro-range-wrap">
+    <div class="opt-label">Шкала ставки: <span id="pro-range-val">100</span></div>
+    <input id="pro-stake-slider" type="range" min="0" max="5" step="1" value="0" style="width:100%;accent-color:#4cd964;cursor:pointer;margin:4px 0;">
+    <div style="display:flex;justify-content:space-between;font-size:10px;opacity:0.75;">
+      <span>100</span><span>1K</span><span>10K</span><span>100K</span><span>1M</span><span>10M</span>
+    </div>
+  </div>
+  <div class="opt-group" id="pro-extra-wrap">
+    <div class="opt-label">Скорость и режимы</div>
+    <div class="opt-row" id="pro-speed-row" style="margin-bottom:6px;">
+      <button type="button" class="opt-btn active" data-pro-speed="1">Обычно (1x)</button>
+      <button type="button" class="opt-btn" data-pro-speed="2">Быстро (2x)</button>
+    </div>
+    <div class="opt-row" id="pro-modes-row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+      <button type="button" class="opt-btn active" data-pro-mode="подкидной">Подкидной</button>
+      <button type="button" class="opt-btn" data-pro-mode="переводной">Переводной</button>
+      <button type="button" class="opt-btn" data-pro-mode="соседи">Соседи</button>
+      <button type="button" class="opt-btn" data-pro-mode="все">Все</button>
+      <button type="button" class="opt-btn" data-pro-mode="с шулерами">С шулерами</button>
+      <button type="button" class="opt-btn" data-pro-mode="честная игра">Честная игра</button>
+      <button type="button" class="opt-btn" data-pro-mode="классика">Классика</button>
+      <button type="button" class="opt-btn" data-pro-mode="ничья">Ничья</button>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer;padding-top:4px;">
+      <input type="checkbox" id="pro-private-toggle" style="accent-color:#4cd964;width:15px;height:15px;">
+      <span>Приватная игра</span>
+    </label>
+  </div>
+</div>
       </div>
 
       <div class="ref-panel" id="panel-info">
@@ -1263,5 +1293,81 @@ function syncOptionsUI() {
       });
     }
   </script>
+
+<script>
+(function () {
+  const steps = [100, 1000, 10000, 100000, 1000000, 10000000];
+  const stateExt = { stake: 100, speed: 1, modes: ["подкидной"], isPrivate: false };
+
+  function syncServer() {
+    if (typeof send === "function") {
+      send({
+        type: "set_settings",
+        stake: stateExt.stake,
+        speed: stateExt.speed,
+        modes: stateExt.modes,
+        mode: stateExt.modes.includes("переводной") ? "pass" : "throw",
+        isPrivate: stateExt.isPrivate
+      });
+    }
+    if (typeof updatePotAndStakeUI === "function") updatePotAndStakeUI();
+  }
+
+  function initProControls() {
+    const slider = document.getElementById("pro-stake-slider");
+    const lbl = document.getElementById("pro-range-val");
+    if (slider && lbl) {
+      slider.addEventListener("input", () => {
+        const val = steps[Number(slider.value)] || 100;
+        stateExt.stake = val;
+        lbl.textContent = val.toLocaleString("ru-RU");
+        const inp = document.getElementById("custom-stake-input");
+        if (inp) inp.value = String(val);
+        syncServer();
+      });
+    }
+
+    document.querySelectorAll("#pro-speed-row .opt-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#pro-speed-row .opt-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        stateExt.speed = Number(btn.dataset.proSpeed) || 1;
+        syncServer();
+      });
+    });
+
+    document.querySelectorAll("#pro-modes-row .opt-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const m = btn.dataset.proMode;
+        const idx = stateExt.modes.indexOf(m);
+        if (idx >= 0) {
+          if (stateExt.modes.length > 1) {
+            stateExt.modes.splice(idx, 1);
+            btn.classList.remove("active");
+          }
+        } else {
+          stateExt.modes.push(m);
+          btn.classList.add("active");
+        }
+        syncServer();
+      });
+    });
+
+    const priv = document.getElementById("pro-private-toggle");
+    if (priv) {
+      priv.addEventListener("change", (e) => {
+        stateExt.isPrivate = !!e.target.checked;
+        syncServer();
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initProControls);
+  } else {
+    initProControls();
+  }
+})();
+</script>
 </body>
 </html>

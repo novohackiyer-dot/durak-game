@@ -2,10 +2,66 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Дурак — тест</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Дурак Онлайн</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body { font-family: sans-serif; background: #143d26; color: #fff; padding: 16px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #4b6b84;
+      color: #fff;
+      padding: 16px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Загрузочный экран */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #f6f6f3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #splash-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #splash-screen img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .splash-loader {
+      position: absolute;
+      bottom: 42px;
+      background: rgba(24, 34, 48, 0.85);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
     .card {
       background: #fff; color: #111; border: none; border-radius: 8px;
@@ -17,6 +73,14 @@
   </style>
 </head>
 <body>
+  <div id="splash-screen">
+    <img src="splash.webp" alt="DURAK Card Game" />
+    <div class="splash-loader">
+      <div class="spinner"></div>
+      <span id="splash-text">Загрузка...</span>
+    </div>
+  </div>
+
   <div id="info">Подключение...</div>
   <div id="status"></div>
 
@@ -29,10 +93,36 @@
   <div id="hand" class="row"></div>
 
   <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    let minTimePassed = false;
+    let socketConnected = false;
+
+    function tryHideSplash() {
+      if (minTimePassed && socketConnected) {
+        const splash = document.getElementById('splash-screen');
+        if (splash) splash.classList.add('hidden');
+      }
+    }
+
+    setTimeout(() => {
+      minTimePassed = true;
+      tryHideSplash();
+    }, 1800);
+
     const SUITS = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' };
     const RANKS = { 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'В', 12: 'Д', 13: 'К', 14: 'Т' };
     const ws = new WebSocket(`wss://${location.host}`);
     let state = null;
+
+    ws.onopen = () => {
+      socketConnected = true;
+      document.getElementById('splash-text').textContent = 'Готово!';
+      tryHideSplash();
+    };
 
     function send(obj) {
       ws.send(JSON.stringify(obj));

@@ -6,6 +6,16 @@ const WebSocket = require('ws');
 const SUITS = ['hearts', 'diamonds', 'clubs', 'spades'];
 const RANKS = [6, 7, 8, 9, 10, 11, 12, 13, 14];
 
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8'
+};
+
 function createDeck() {
   const deck = [];
   for (const suit of SUITS) {
@@ -81,14 +91,19 @@ function sendState() {
 }
 
 const server = http.createServer((req, res) => {
-  const filePath = path.join(__dirname, 'index.html');
+  const cleanUrl = (req.url || '/').split('?')[0];
+  const reqFile = cleanUrl === '/' ? 'index.html' : path.basename(cleanUrl);
+  const filePath = path.join(__dirname, reqFile);
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+
   fs.readFile(filePath, (err, content) => {
     if (err) {
-      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Ошибка загрузки index.html');
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Файл не найден');
       return;
     }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.writeHead(200, { 'Content-Type': contentType });
     res.end(content);
   });
 });

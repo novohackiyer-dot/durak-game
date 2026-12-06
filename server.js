@@ -37,15 +37,36 @@ function canBeat(attackCard, defendCard, trumpSuit) {
   return defendCard.suit === trumpSuit && attackCard.suit !== trumpSuit;
 }
 
-const deck = createDeck();
-const trumpCard = deck[0];
-const trumpSuit = trumpCard.suit;
-const players = [];
+let deck = [];
+let trumpCard = null;
+let trumpSuit = null;
+let players = [];
 let table = [];
 let attackerIdx = 0;
 let defenderIdx = 1;
 let status = 'waiting';
 let winner = null;
+
+function initRound() {
+  deck = createDeck();
+  trumpCard = deck[0];
+  trumpSuit = trumpCard.suit;
+  table = [];
+  attackerIdx = 0;
+  defenderIdx = players.length > 1 ? 1 : 0;
+  winner = null;
+
+  for (const p of players) {
+    p.hand = [];
+  }
+
+  if (players.length >= 2) {
+    status = 'playing';
+    dealCards();
+  } else {
+    status = 'waiting';
+  }
+}
 
 function dealCards() {
   const order = [attackerIdx, defenderIdx];
@@ -65,22 +86,24 @@ function checkFinish() {
   if (p0Empty || p1Empty) {
     status = 'finished';
     if (p0Empty && p1Empty) winner = 'Ничья';
-    else winner = p0Empty ? 'Игрок 1' : 'Игрок 2';
+    else winner = p0Empty ? (players[0].name || 'Игрок 1') : (players[1].name || 'Игрок 2');
   }
 }
 
 function sendState() {
   players.forEach((p, idx) => {
-    if (p.ws.readyState !== WebSocket.OPEN) return;
+    if (!p.ws || p.ws.readyState !== WebSocket.OPEN) return;
     const opp = players[idx === 0 ? 1 : 0];
     p.ws.send(JSON.stringify({
       type: 'state',
-      myName: `Игрок ${idx + 1}`,
+      myName: p.name || `Игрок ${idx + 1}`,
+      oppName: opp ? (opp.name || `Игрок ${idx === 0 ? 2 : 1}`) : 'Соперник',
       trumpSuit,
       trumpCard,
       deckCount: deck.length,
       myHand: p.hand,
       oppCount: opp ? opp.hand.length : 0,
+      playersCount: players.length,
       table,
       isAttacker: attackerIdx === idx,
       isDefender: defenderIdx === idx,
@@ -110,25 +133,67 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocket.Server({ server });
 
-wss.on('connection', (ws) => {
-  if (players.length >= 2) {
-    ws.send(JSON.stringify({ type: 'error', message: 'Уже играют двое' }));
-    ws.close();
-    return;
+wss.on('connection', (ws, req) => {
+  const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  const clientKey = urlObj.searchParams.get('uid') || `anon_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const clientName = urlObj.searchParams.get('name') || '';
+
+  const existingIdx = players.findIndex((p) => p.key === clientKey);
+  if (existingIdx !== -1) {
+    try {
+      if (players[existingIdx].ws && players[existingIdx].ws.readyState === WebSocket.OPEN) {
+        players[existingIdx].ws.close();
+      }
+    } catch {}
+    players[existingIdx].ws = ws;
+    if (clientName) players[existingIdx].name = clientName;
+    console.log(`Переподключился игрок ${players[existingIdx].name || clientKey}`);
+    if (!trumpCard) initRound();
+    sendState();
+  } else {
+    if (players.length >= 2) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Уже играют двое' }));
+      ws.close();
+      return;
+    }
+
+    const idx = players.length;
+    players.push({
+      key: clientKey,
+      name: clientName || `Игрок ${idx + 1}`,
+      ws,
+      hand: []
+    });
+    console.log(`Подключился ${players[idx].name} (всего: ${players.length})`);
+
+    if (players.length === 2) {
+      initRound();
+    } else {
+      status = 'waiting';
+      if (!trumpCard) {
+        deck = createDeck();
+        trumpCard = deck[0];
+        trumpSuit = trumpCard.suit;
+      }
+    }
+    sendState();
   }
 
-  const idx = players.length;
-  players.push({ ws, hand: [] });
-  console.log(`Подключился Игрок ${idx + 1}`);
-
-  if (players.length === 2) {
-    status = 'playing';
-    dealCards();
-  }
-  sendState();
+  ws.on('close', () => {
+    const idx = players.findIndex((p) => p.ws === ws);
+    if (idx !== -1) {
+      console.log(`Отключился ${players[idx].name}`);
+      players.splice(idx, 1);
+      table = [];
+      attackerIdx = 0;
+      defenderIdx = 0;
+      winner = null;
+      status = 'waiting';
+      sendState();
+    }
+  });
 
   ws.on('message', (raw) => {
-    if (status !== 'playing') return;
     let msg;
     try {
       msg = JSON.parse(raw.toString());
@@ -136,11 +201,22 @@ wss.on('connection', (ws) => {
       return;
     }
 
-    if (msg.type === 'attack' && idx === attackerIdx) {
-      const defender = players[defenderIdx];
-      if (table.length >= defender.hand.length) return;
+    if (msg.type === 'restart') {
+      if (players.length >= 2) {
+        initRound();
+        sendState();
+      }
+      return;
+    }
 
-      const p = players[idx];
+    const playerIdx = players.findIndex((p) => p.ws === ws);
+    if (playerIdx === -1 || status !== 'playing') return;
+
+    if (msg.type === 'attack' && playerIdx === attackerIdx) {
+      const defender = players[defenderIdx];
+      if (!defender || table.length >= defender.hand.length) return;
+
+      const p = players[playerIdx];
       const pos = p.hand.findIndex((c) => c.id === msg.cardId);
       if (pos === -1) return;
       const card = p.hand[pos];
@@ -159,11 +235,11 @@ wss.on('connection', (ws) => {
       sendState();
     }
 
-    if (msg.type === 'defend' && idx === defenderIdx) {
+    if (msg.type === 'defend' && playerIdx === defenderIdx) {
       const pair = table.find((item) => !item.defend);
       if (!pair) return;
 
-      const p = players[idx];
+      const p = players[playerIdx];
       const pos = p.hand.findIndex((c) => c.id === msg.cardId);
       if (pos === -1) return;
       const card = p.hand[pos];
@@ -175,7 +251,7 @@ wss.on('connection', (ws) => {
       sendState();
     }
 
-    if (msg.type === 'pass' && idx === attackerIdx) {
+    if (msg.type === 'pass' && playerIdx === attackerIdx) {
       if (table.length === 0 || !table.every((item) => item.defend)) return;
       table = [];
       dealCards();
@@ -188,9 +264,9 @@ wss.on('connection', (ws) => {
       sendState();
     }
 
-    if (msg.type === 'take' && idx === defenderIdx) {
+    if (msg.type === 'take' && playerIdx === defenderIdx) {
       if (table.length === 0) return;
-      const p = players[idx];
+      const p = players[playerIdx];
       for (const item of table) {
         p.hand.push(item.attack);
         if (item.defend) p.hand.push(item.defend);

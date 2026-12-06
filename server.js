@@ -385,6 +385,17 @@ wss.on('connection', (ws, req) => {
           hand: []
         });
       }
+      const stake = Number(roomSettings.stake) || 25;
+      if ((human.coins ?? 100) < stake) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'error', message: `Не хватает монет на ставку ${stake}` }));
+        }
+        sendState();
+        return;
+      }
+      human.coins = (human.coins ?? 100) - stake;
+      currentPot = stake * (players.length || 2);
+      settledRound = false;
       initRound();
       sendState();
       setTimeout(runBotTurnIfNeeded, 850);

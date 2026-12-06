@@ -796,7 +796,43 @@
     }
     connectWs();
 
-    function syncOptionsUI() {
+    
+function getActiveStakeValue() {
+  if (typeof state !== "undefined" && state && state.settings && Number(state.settings.stake) > 0) {
+    return Number(state.settings.stake);
+  }
+  const activeBtn = document.querySelector("#stake-opts .opt-btn.active");
+  if (activeBtn && Number(activeBtn.dataset.stake) > 0) {
+    return Number(activeBtn.dataset.stake);
+  }
+  const customInp = document.getElementById("custom-stake-input");
+  if (customInp && Number(customInp.value) > 0) {
+    return Number(customInp.value);
+  }
+  return 25;
+}
+
+function updatePotAndStakeUI() {
+  const st = getActiveStakeValue();
+  const pt = (typeof state !== "undefined" && state && typeof state.pot === "number")
+    ? state.pot
+    : ((typeof currentPot === "number") ? currentPot : 0);
+
+  const potEl = document.getElementById("game-pot-badge");
+  if (potEl) {
+    potEl.textContent = "Ставка: " + st + " | Банк: " + pt;
+  }
+
+  const sumEl = document.getElementById("stake-summary");
+  if (sumEl) {
+    const oppStake = st;
+    const shownBank = pt > 0 ? pt : st * 2;
+    sumEl.textContent = "Ваша ставка: " + st + " • Соперник: " + oppStake + " • Банк: " + shownBank;
+  }
+}
+
+function syncOptionsUI() {
+  updatePotAndStakeUI();
       if (!state || !state.settings) return;
       const { mode, deckSize, maxPlayers } = state.settings;
       document.querySelectorAll('#mode-opts .opt-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
@@ -805,7 +841,9 @@
       const modeText = mode === 'pass' ? 'Переводной' : 'Подкидной';
       document.getElementById('lobby-room-info').textContent = `Игроков за столом: ${state.playersCount || 1}/${maxPlayers} · ${modeText} · ${deckSize} карт`;
       document.getElementById('dock-mode-label').textContent = `${modeText} · ${deckSize} карт`;
-    }
+    
+  updatePotAndStakeUI();
+}
 
     document.querySelectorAll('#mode-opts .opt-btn').forEach((btn) => { btn.onclick = () => send({ type: 'set_settings', mode: btn.dataset.mode }); });
     document.querySelectorAll('#deck-opts .opt-btn').forEach((btn) => { btn.onclick = () => send({ type: 'set_settings', deckSize: Number(btn.dataset.deck) }); });
@@ -1019,12 +1057,7 @@
     let renderRaf = null;
 
     function render() {
-  const potEl = document.getElementById("game-pot-badge");
-  if (potEl) {
-    const st = (typeof state !== "undefined" && state && state.stake) ? state.stake : (typeof roomSettings !== "undefined" && roomSettings && roomSettings.stake ? roomSettings.stake : 25);
-    const pt = (typeof state !== "undefined" && state && typeof state.pot === "number") ? state.pot : ((typeof currentPot === "number") ? currentPot : 0);
-    potEl.textContent = "Ставка: " + st + " | Банк: " + pt;
-  }
+  updatePotAndStakeUI();
       if (renderRaf) cancelAnimationFrame(renderRaf);
       renderRaf = requestAnimationFrame(renderNow);
     }

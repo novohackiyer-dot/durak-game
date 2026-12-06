@@ -98,10 +98,10 @@
       animation: dealToHand 0.36s cubic-bezier(0.18, 0.89, 0.32, 1.08) both;
     }
     .board-pairs .play-card.card-enter {
-      animation: flyToTable 0.32s cubic-bezier(0.18, 0.89, 0.32, 1.06) both;
+      animation: flyToTable 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .pair-slot .def-card.card-enter {
-      animation: flyDefend 0.3s cubic-bezier(0.18, 0.89, 0.32, 1.06) both;
+      animation: flyDefend 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
     .board-pairs.sweep-bito .pair-slot {
       animation: collectToBito 0.38s cubic-bezier(0.32, 0, 0.67, 1) forwards;
@@ -762,27 +762,36 @@
             const droppedOnTable = upEv.clientY < tzRect.bottom + 24;
 
             if (!moved || droppedOnTable) {
+              triggerCardPlay(c.id);
               if (!moved) {
                 ghost.remove();
                 cardNode.style.opacity = '';
-                triggerCardPlay(c.id);
               } else {
                 const gRect = ghost.getBoundingClientRect();
                 const tRect = tableZoneEl.getBoundingClientRect();
-                const targetX = tRect.left + tRect.width / 2 - gRect.width / 2;
-                const targetY = tRect.top + tRect.height / 2 - gRect.height / 2;
-                const flyDx = targetX - gRect.left;
-                const flyDy = targetY - gRect.top;
+                const pairsCount = (state && state.table) ? state.table.length : 0;
+                const offsetStep = 64;
+                const estTargetLeft = tRect.left + tRect.width / 2 - gRect.width / 2 + ((pairsCount % 3) - 1) * offsetStep;
+                const estTargetTop = tRect.top + tRect.height / 2 - gRect.height / 2 + (pairsCount >= 3 ? 28 : -8);
 
-                ghost.style.transition = 'transform 0.28s cubic-bezier(0.2, 0.88, 0.25, 1), opacity 0.28s ease';
-                ghost.style.transform = `translate3d(${flyDx}px, ${flyDy}px, 0px) scale(0.86) rotate(0deg)`;
-                ghost.style.opacity = '0.92';
+                const curTransform = ghost.style.transform || 'translate3d(0px, 0px, 0px)';
+                const match = curTransform.match(/translate3d\(([^,]+),\s*([^,]+),/);
+                const baseDx = match ? parseFloat(match[1]) : 0;
+                const baseDy = match ? parseFloat(match[2]) : 0;
 
-                triggerCardPlay(c.id);
+                const finalDx = baseDx + (estTargetLeft - gRect.left);
+                const finalDy = baseDy + (estTargetTop - gRect.top);
+
+                ghost.style.transition = 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease-out';
+                requestAnimationFrame(() => {
+                  ghost.style.transform = `translate3d(${finalDx}px, ${finalDy}px, 0px) scale(0.84) rotate(0deg)`;
+                  ghost.style.opacity = '0';
+                });
+
                 setTimeout(() => {
                   ghost.remove();
                   cardNode.style.opacity = '';
-                }, 280);
+                }, 240);
               }
             } else {
               ghost.classList.add('returning');

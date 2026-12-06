@@ -762,9 +762,28 @@
             const droppedOnTable = upEv.clientY < tzRect.bottom + 24;
 
             if (!moved || droppedOnTable) {
-              ghost.remove();
-              cardNode.style.opacity = '';
-              triggerCardPlay(c.id);
+              if (!moved) {
+                ghost.remove();
+                cardNode.style.opacity = '';
+                triggerCardPlay(c.id);
+              } else {
+                const gRect = ghost.getBoundingClientRect();
+                const tRect = tableZoneEl.getBoundingClientRect();
+                const targetX = tRect.left + tRect.width / 2 - gRect.width / 2;
+                const targetY = tRect.top + tRect.height / 2 - gRect.height / 2;
+                const flyDx = targetX - gRect.left;
+                const flyDy = targetY - gRect.top;
+
+                ghost.style.transition = 'transform 0.28s cubic-bezier(0.2, 0.88, 0.25, 1), opacity 0.28s ease';
+                ghost.style.transform = `translate3d(${flyDx}px, ${flyDy}px, 0px) scale(0.86) rotate(0deg)`;
+                ghost.style.opacity = '0.92';
+
+                triggerCardPlay(c.id);
+                setTimeout(() => {
+                  ghost.remove();
+                  cardNode.style.opacity = '';
+                }, 280);
+              }
             } else {
               ghost.classList.add('returning');
               ghost.style.transform = 'translate3d(0px, 0px, 0px) scale(1)';

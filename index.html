@@ -363,6 +363,37 @@
     .ref-nav-btn.active { color: #1d2b36; }
     .ref-nav-ico { font-size: 18px; line-height: 1; }
 
+    .stake-custom-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .stake-custom-input {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(15, 24, 34, 0.65);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      outline: none;
+    }
+    .stake-custom-input:focus {
+      border-color: #7ee094;
+    }
+    .stake-apply-btn {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(59, 153, 80, 0.85);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
     #game-screen {
       flex: 1; display: none; flex-direction: column;
       justify-content: space-between; position: relative; padding-top: 8px;
@@ -557,7 +588,11 @@
             <button class="opt-btn" data-stake="100">100 🪙</button>
             <button class="opt-btn" data-stake="250">250 🪙</button>
           </div>
-          <div id="stake-summary" style="font-size:11px;opacity:0.9;margin-top:2px;">
+                    <div class="stake-custom-row">
+            <input type="number" id="custom-stake-input" class="stake-custom-input" min="5" max="10000" step="5" value="25" placeholder="Своя ставка..." />
+            <button type="button" class="stake-apply-btn" id="btn-apply-stake">Задать</button>
+          </div>
+          <div id="stake-summary" style="font-size:11px;opacity:0.9;margin-top:4px;">
             Ваша ставка: 25 🪙 · Соперник: 25 🪙 · Банк: 50 🪙
           </div>
         </div>
@@ -777,9 +812,54 @@
 
     
     let selectedStake = 25;
+    
+    const customStakeInput = document.getElementById('custom-stake-input');
+    const btnApplyStake = document.getElementById('btn-apply-stake');
+
+    function normalizeStakeValue(rawVal) {
+      const num = Number(rawVal);
+      if (!Number.isFinite(num)) return 25;
+      return Math.max(5, Math.min(10000, Math.round(num)));
+    }
+
+    function applyManualStake(showAlertIfPoor = true) {
+      if (!customStakeInput) return;
+      const st = normalizeStakeValue(customStakeInput.value);
+      customStakeInput.value = String(st);
+      if (showAlertIfPoor && coins < st) {
+        alert(`Недостаточно монет (${coins} 🪙) для ставки ${st} 🪙. Нажмите + у монет, чтобы пополнить.`);
+        return false;
+      }
+      selectedStake = st;
+      send({ type: 'set_settings', stake: st });
+      updateStakeSummary();
+      return true;
+    }
+
+    if (customStakeInput) {
+      customStakeInput.addEventListener('input', () => {
+        const preview = normalizeStakeValue(customStakeInput.value || 5);
+        const sumEl = document.getElementById('stake-summary');
+        if (sumEl) {
+          sumEl.textContent = `Ваша ставка: ${preview} 🪙 · Соперник: ${preview} 🪙 · Банк: ${preview * 2} 🪙`;
+        }
+      });
+      customStakeInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          applyManualStake(true);
+        }
+      });
+    }
+
+    if (btnApplyStake) {
+      btnApplyStake.onclick = () => applyManualStake(true);
+    }
+
     function updateStakeSummary() {
       const stake = (state && state.settings && state.settings.stake) ? Number(state.settings.stake) : selectedStake;
       selectedStake = stake;
+      if (customStakeInput && document.activeElement !== customStakeInput) customStakeInput.value = String(stake);
       document.querySelectorAll('#stake-opts .opt-btn').forEach((b) => {
         b.classList.toggle('active', Number(b.dataset.stake) === stake);
       });
@@ -803,6 +883,7 @@
           return;
         }
         selectedStake = st;
+        if (customStakeInput) customStakeInput.value = String(st);
         send({ type: 'set_settings', stake: st });
         updateStakeSummary();
       };
@@ -821,6 +902,7 @@
       render();
     };
     document.getElementById('btn-play-bot').onclick = () => {
+      if (!applyManualStake(true)) return;
       enteredTable = true;
       document.getElementById('lobby-screen').classList.add('hidden');
       document.getElementById('game-screen').classList.add('active');

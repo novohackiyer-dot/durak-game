@@ -388,39 +388,52 @@ wss.on('connection', (ws, req) => {
     }
 
     if (msg.type === 'play_vs_bot') {
-      players = players.filter((p) => !p.isBot);
-      const human = players.find((p) => p.ws === ws);
-      if (!human) return;
-      if (typeof human.coins !== 'number') human.coins = 100;
-      const neededBots = Math.max(1, Math.min(roomSettings.maxPlayers, 2) - players.length);
-      for (let i = 0; i < neededBots; i++) {
-        players.push({
-          key: `bot_${Date.now()}_${i}`,
-          name: i === 0 ? 'Бот Василий' : `Бот ${i + 1}`,
-          ws: null,
-          isBot: true,
-          coins: 500,
-          hand: []
-        });
-      }
-      const stake = Number(roomSettings.stake) || 25;
-      if ((human.coins ?? 100) < stake) {
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: 'error', message: `Не хватает монет на ставку ${stake}` }));
-        }
-        sendState();
-        return;
-      }
-      human.coins = (human.coins ?? 100) - stake;
-      currentPot = stake * (players.length || 2);
-      settledRound = false;
-      initRound();
-      sendState();
-      setTimeout(runBotTurnIfNeeded, 850);
-      return;
-    }
+  players = players.filter((p) => !p.isBot);
+  let human = players.find((p) => p.ws === ws);
+  if (!human) {
+    const idx = players.length;
+    human = {
+      key: 'ws_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      name: 'Игрок ' + (idx + 1),
+      ws,
+      hand: [],
+      coins: 500
+    };
+    players.push(human);
+  }
+  if (typeof human.coins !== 'number') human.coins = 500;
 
-    if (msg.type === 'start_match') {
+  const neededBots = Math.max(1, Math.min(roomSettings.maxPlayers || 2, 2) - players.length);
+  for (let i = 0; i < neededBots; i++) {
+    players.push({
+      key: `bot_${Date.now()}_${i}`,
+      name: i === 0 ? 'Бот Василий' : `Бот ${i + 1}`,
+      ws: null,
+      isBot: true,
+      coins: 500,
+      hand: []
+    });
+  }
+
+  const stake = Number(roomSettings.stake) || 25;
+  if (human.coins < stake) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'error', message: `Не хватает монет на ставку ${stake}` }));
+    }
+    sendState();
+    return;
+  }
+
+  human.coins = human.coins - stake;
+  currentPot = stake * (players.length || 2);
+  settledRound = false;
+  initRound();
+  sendState();
+  setTimeout(runBotTurnIfNeeded, 850);
+  return;
+}
+
+if (msg.type === 'start_match') {
       const stake = roomSettings.stake || 25;
       const activeHumans = players.filter((p) => !p.isBot);
       if (activeHumans.length < 2) {

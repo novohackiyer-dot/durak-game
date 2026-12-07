@@ -388,32 +388,17 @@ wss.on('connection', (ws, req) => {
     }
 
     if (msg.type === 'play_vs_bot') {
-  players = players.filter((p) => !p.isBot);
   let human = players.find((p) => p.ws === ws);
   if (!human) {
-    const idx = players.length;
     human = {
       key: 'ws_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-      name: 'Игрок ' + (idx + 1),
+      name: 'Игрок 1',
       ws,
       hand: [],
       coins: 500
     };
-    players.push(human);
   }
   if (typeof human.coins !== 'number') human.coins = 500;
-
-  const neededBots = Math.max(1, Math.min(roomSettings.maxPlayers || 2, 2) - players.length);
-  for (let i = 0; i < neededBots; i++) {
-    players.push({
-      key: `bot_${Date.now()}_${i}`,
-      name: i === 0 ? 'Бот Василий' : `Бот ${i + 1}`,
-      ws: null,
-      isBot: true,
-      coins: 500,
-      hand: []
-    });
-  }
 
   const stake = Number(roomSettings.stake) || 25;
   if (human.coins < stake) {
@@ -424,12 +409,27 @@ wss.on('connection', (ws, req) => {
     return;
   }
 
+  human.hand = [];
   human.coins = human.coins - stake;
-  currentPot = stake * (players.length || 2);
+
+  const bot = {
+    key: `bot_${Date.now()}`,
+    name: 'Бот Василий',
+    ws: null,
+    isBot: true,
+    coins: 500,
+    hand: []
+  };
+
+  players = [human, bot];
+  attackerIdx = 0;
+  defenderIdx = 1;
+  currentPot = stake * 2;
   settledRound = false;
   initRound();
+  attackerIdx = 0;
+  defenderIdx = 1;
   sendState();
-  setTimeout(runBotTurnIfNeeded, 850);
   return;
 }
 

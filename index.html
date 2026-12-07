@@ -1377,4 +1377,105 @@ function syncOptionsUI() {
 /body>
 </html>
 <div id="ref-modal-backdrop"><div id="ref-modal-card"><div style="font-size:15px;font-weight:800;">Рефералы (+10% монет с 1-го деп.)</div><div style="font-size:12px;opacity:0.85;margin-top:4px;">Твоя ссылка на приглашение:</div><div id="ref-modal-link"></div><div class="ref-modal-actions"><button type="button" id="ref-copy-btn">Копировать</button><button type="button" id="ref-close-btn">Закрыть</button></div></div></div><script>(function(){function uid(){const t=window.Telegram&&window.Telegram.WebApp;const id=t&&t.initDataUnsafe&&t.initDataUnsafe.user&&t.initDataUnsafe.user.id;if(id)return String(id);let u=localStorage.getItem("durak_personal_uid");if(!u){u="u_"+Math.random().toString(36).slice(2,8);localStorage.setItem("durak_personal_uid",u)}return u}function refUrl(){return"https://t.me/OldDurakOnlineBot?startapp=ref_"+encodeURIComponent(uid())}function openM(){const b=document.getElementById("ref-modal-backdrop");const l=document.getElementById("ref-modal-link");if(l)l.textContent=refUrl();if(b)b.classList.add("open")}function closeM(){const b=document.getElementById("ref-modal-backdrop");if(b)b.classList.remove("open")}function addTab(){if(document.getElementById("ref-nav-btn"))return;const els=Array.from(document.querySelectorAll("button,div,a,span"));const hEl=els.find(e=>(e.textContent||"").trim()==="Главная"&&e.getBoundingClientRect().top>window.innerHeight*0.5);const cEl=els.find(e=>(e.textContent||"").replace(/s+/g," ").trim().includes("Создание игры")&&e.getBoundingClientRect().top>window.innerHeight*0.5);if(!hEl||!cEl)return;let bar=hEl.parentElement;while(bar&&bar!==document.body&&!bar.contains(cEl))bar=bar.parentElement;if(!bar)return;const cs=getComputedStyle(cEl);const btn=document.createElement("button");btn.type="button";btn.id="ref-nav-btn";btn.textContent="Рефералы";btn.style.background=cs.backgroundColor;btn.style.color=cs.color;btn.style.fontSize=cs.fontSize;btn.style.fontWeight=cs.fontWeight;btn.style.height=cs.height||"48px";btn.style.borderTop=cs.borderTop;btn.style.borderLeft="1px solid rgba(255,255,255,0.12)";Array.from(bar.children).forEach(ch=>{if(ch instanceof HTMLElement){ch.style.flex="1 1 0";ch.style.minWidth="0"}});bar.style.display="flex";bar.style.alignItems="stretch";bar.style.width="100%";btn.onclick=function(e){e.preventDefault();e.stopPropagation();openM()};bar.appendChild(btn)}function init(){addTab();setTimeout(addTab,300);setTimeout(addTab,1000);const sp=((window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.start_param)||new URLSearchParams(location.search).get("tgWebAppStartParam")||"");if(sp.startsWith("ref_"))sessionStorage.setItem("pending_ref",sp.slice(4));const cp=document.getElementById("ref-copy-btn");const cl=document.getElementById("ref-close-btn");const bd=document.getElementById("ref-modal-backdrop");if(cp)cp.onclick=function(){const u=refUrl();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).catch(()=>{});cp.textContent="Скопировано!";setTimeout(()=>{cp.textContent="Копировать"},1500)};if(cl)cl.onclick=closeM;if(bd)bd.onclick=function(e){if(e.target===bd)closeM()};document.addEventListener("click",function(ev){const t=ev.target&&ev.target.closest("button,div,a,span");if(!t||t.id==="ref-nav-btn")return;const tx=(t.textContent||"").trim();if(tx==="Поделиться"||tx==="Пригласить"){ev.preventDefault();ev.stopPropagation();openM()}},true)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init()})();</script><script>
-(function(){const origWS=window.WebSocket;if(!origWS)return;window.WebSocket=function(url,proto){const ws=new origWS(url,proto);ws.addEventListener("open",function(){const r=sessionStorage.getItem("pending_ref");const t=window.Telegram&&window.Telegram.WebApp;const id=(t&&t.initDataUnsafe&&t.initDataUnsafe.user&&t.initDataUnsafe.user.id)||localStorage.getItem("durak_personal_uid");if(r&&id){ws.send(JSON.stringify({type:"bind_referral",userId:String(id),referrerId:String(r)}))}});return ws};window.WebSocket.prototype=origWS.prototype})();</script>
+(function(){const origWS=window.WebSocket;if(!origWS)return;window.WebSocket=function(url,proto){const ws=new origWS(url,proto);ws.addEventListener("open",function(){const r=sessionStorage.getItem("pending_ref");const t=window.Telegram&&window.Telegram.WebApp;const id=(t&&t.initDataUnsafe&&t.initDataUnsafe.user&&t.initDataUnsafe.user.id)||localStorage.getItem("durak_personal_uid");if(r&&id){ws.send(JSON.stringify({type:"bind_referral",userId:String(id),referrerId:String(r)}))}});return ws};window.WebSocket.prototype=origWS.prototype})();</script><script id="ref-extra-ui">(function(){
+  function getUid(){
+    const t=window.Telegram&&window.Telegram.WebApp;
+    const id=t&&t.initDataUnsafe&&t.initDataUnsafe.user&&t.initDataUnsafe.user.id;
+    if(id)return String(id);
+    let u=localStorage.getItem("durak_personal_uid");
+    if(!u){u="u_"+Math.random().toString(36).slice(2,8);localStorage.setItem("durak_personal_uid",u)}
+    return u;
+  }
+
+  function showToast(text){
+    if(!text)return;
+    let el=document.getElementById("ref-toast");
+    if(!el){
+      el=document.createElement("div");
+      el.id="ref-toast";
+      el.style.cssText="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:10000;background:#10b981;color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,0.35);max-width:92%;text-align:center;transition:opacity 0.25s;";
+      document.body.appendChild(el);
+    }
+    el.textContent=text;
+    el.style.opacity="1";
+    clearTimeout(window.__refToastTimer);
+    window.__refToastTimer=setTimeout(()=>{el.style.opacity="0"},3600);
+  }
+
+  function bumpDisplayedCoins(delta){
+    if(!delta)return;
+    const nodes=Array.from(document.querySelectorAll("div,span,button,b,strong"));
+    for(const n of nodes){
+      if(n.children.length===0){
+        const raw=(n.textContent||"").replace(/s+/g,"").trim();
+        if(/^d+$/.test(raw) && Number(raw)>=10){
+          const rect=n.getBoundingClientRect();
+          if(rect.top<180 && rect.width>0){
+            n.textContent=String(Number(raw)+Number(delta));
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  function ensureStatsBox(){
+    const card=document.getElementById("ref-modal-card");
+    if(!card || document.getElementById("ref-stats-box"))return;
+    const box=document.createElement("div");
+    box.id="ref-stats-box";
+    box.style.cssText="display:flex;gap:8px;margin-top:10px;background:rgba(0,0,0,0.25);padding:10px;border-radius:10px;font-size:12px;";
+    box.innerHTML="<div style='flex:1'>Зашло рефералов: <b id='ref-count-val'>0</b></div><div style='flex:1;text-align:right'>Заработано: <b id='ref-earned-val'>0</b></div>";
+    const linkEl=document.getElementById("ref-modal-link");
+    if(linkEl && linkEl.parentNode) linkEl.parentNode.insertBefore(box, linkEl.nextSibling);
+  }
+
+  function renderStats(stats){
+    ensureStatsBox();
+    if(!stats)return;
+    const c=document.getElementById("ref-count-val");
+    const e=document.getElementById("ref-earned-val");
+    if(c)c.textContent=String(stats.referralsCount ?? 0);
+    if(e)e.textContent=String(stats.earnedCoins ?? 0);
+  }
+
+  const origWS=window.WebSocket;
+  if(origWS){
+    window.WebSocket=function(url,proto){
+      const ws=new origWS(url,proto);
+      ws.addEventListener("open",function(){
+        const uid=getUid();
+        try{ws.send(JSON.stringify({type:"get_ref_stats",userId:uid}))}catch(_){}
+        const r=sessionStorage.getItem("pending_ref");
+        if(r&&uid){
+          try{ws.send(JSON.stringify({type:"bind_referral",userId:uid,referrerId:String(r)}))}catch(_){}
+        }
+      });
+      ws.addEventListener("message",function(ev){
+        try{
+          const data=JSON.parse(ev.data);
+          if(data.type==="ref_stats"){renderStats(data.stats)}
+          if(data.type==="referral_bound"){
+            if(data.invitedStats)renderStats(data.invitedStats);
+            if(data.invitedBonus>0)bumpDisplayedCoins(data.invitedBonus);
+            if(data.toast)showToast(data.toast);
+          }
+          if(data.type==="referral_joined"){
+            if(data.stats)renderStats(data.stats);
+            if(data.bonus>0)bumpDisplayedCoins(data.bonus);
+            if(data.toast)showToast(data.toast);
+          }
+        }catch(_){}
+      });
+      return ws;
+    };
+    window.WebSocket.prototype=origWS.prototype;
+  }
+
+  document.addEventListener("click",function(ev){
+    const btn=ev.target && ev.target.closest("#ref-nav-btn");
+    if(btn){
+      setTimeout(ensureStatsBox, 50);
+    }
+  });
+})();</script>

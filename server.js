@@ -603,6 +603,34 @@ const FIRST_DEPOSIT_REF_RATE = 0.10;
 const REF_JOIN_INVITER_COINS = 100;
 const REF_JOIN_INVITED_COINS = 50;
 const referralStore = new Map();
+const userSockets = new Map();
+
+function registerUserSocket(userId, ws) {
+  const id = String(userId || "").trim();
+  if (!id || !ws) return;
+  if (!userSockets.has(id)) userSockets.set(id, new Set());
+  userSockets.get(id).add(ws);
+  ws.on("close", () => {
+    const set = userSockets.get(id);
+    if (set) {
+      set.delete(ws);
+      if (set.size === 0) userSockets.delete(id);
+    }
+  });
+}
+
+function sendToUser(userId, payload) {
+  const id = String(userId || "").trim();
+  const set = userSockets.get(id);
+  if (!set) return;
+  const raw = JSON.stringify(payload);
+  for (const sock of set) {
+    if (sock && sock.readyState === WebSocket.OPEN) {
+      sock.send(raw);
+    }
+  }
+}
+
 function getOrCreateRefProfile(userId) {
   const id = String(userId || "").trim();
   if (!id) return null;
@@ -619,13 +647,26 @@ function getOrCreateRefProfile(userId) {
   }
   return referralStore.get(id);
 }
+
+function getRefStats(userId) {
+  const prof = getOrCreateRefProfile(userId);
+  if (!prof) return { referralsCount: 0, earnedCoins: 0, referredBy: null };
+  return {
+    referralsCount: Array.isArray(prof.referrals) ? prof.referrals.length : 0,
+    earnedCoins: Number(prof.earnedFromReferrals || 0),
+    referredBy: prof.referredBy || null
+  };
+}
+
 function bindReferral(userId, referrerId, creditCoinsFn) {
   const uid = String(userId || "").trim();
   const rid = String(referrerId || "").trim();
   if (!uid || !rid || uid === rid) return { ok: false, reason: "invalid" };
   const user = getOrCreateRefProfile(uid);
   const ref = getOrCreateRefProfile(rid);
-  if (user.referredBy) return { ok: false, reason: "already_bound", referredBy: user.referredBy };
+  if (user.referredBy) {
+    return { ok: false, reason: "already_bound", referredBy: user.referredBy, stats: getRefStats(uid) };
+  }
   user.referredBy = rid;
   if (!ref.referrals.includes(uid)) ref.referrals.push(uid);
   let inviterBonus = 0;
@@ -640,7 +681,14 @@ function bindReferral(userId, referrerId, creditCoinsFn) {
       creditCoinsFn(uid, invitedBonus);
     }
   }
-  return { ok: true, referredBy: rid, inviterBonus, invitedBonus };
+  return {
+    ok: true,
+    referredBy: rid,
+    inviterBonus,
+    invitedBonus,
+    inviterStats: getRefStats(rid),
+    invitedStats: getRefStats(uid)
+  };
 }
 function recordFirstDepositCoins(userId, coinsAmount, creditCoinsFn) {
   const uid = String(userId || "").trim();

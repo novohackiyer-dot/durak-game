@@ -660,11 +660,7 @@
       </div>
 
       <div class="ref-grid">
-        <button class="ref-tile" id="btn-play-bot">
-          <span class="ref-badge">BOT</span>
-          <div class="ref-tile-icon">🤖</div>
-          <div class="ref-tile-label">Игра с ботом</div>
-        </button>
+        
         <button class="ref-tile" id="tile-rules">
           <div class="ref-tile-icon">❓</div>
           <div class="ref-tile-label">Правила</div>
@@ -697,10 +693,7 @@
           <span class="ref-nav-ico">▷</span>
           <span>За стол</span>
         </button>
-        <button class="ref-nav-btn" id="nav-bot">
-          <span class="ref-nav-ico">🤖</span>
-          <span>С ботом</span>
-        </button>
+        
         <button class="ref-nav-btn" id="nav-cfg">
           <span class="ref-nav-ico">⚙️</span>
           <span>Правила</span>
@@ -978,7 +971,7 @@ function syncOptionsUI() {
       enteredTable = true;
       document.getElementById('lobby-screen').classList.add('hidden');
       document.getElementById('game-screen').classList.add('active');
-      send({ type: 'play_vs_bot' });
+      
       render();
     };
 

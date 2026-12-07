@@ -186,8 +186,7 @@ function runBotTurnIfNeeded() {
         defender.hand.splice(pos, 1);
         undefendedPair.defend = defCard;
         sendState();
-        setTimeout(runBotTurnIfNeeded, 950);
-        return;
+                return;
       } else {
         // Бот берёт карты со стола
         for (const item of table) {
@@ -202,8 +201,7 @@ function runBotTurnIfNeeded() {
           defenderIdx = nextActiveIndex(attackerIdx, 1);
         }
         sendState();
-        setTimeout(runBotTurnIfNeeded, 950);
-        return;
+                return;
       }
     }
   }
@@ -223,8 +221,7 @@ function runBotTurnIfNeeded() {
           defenderIdx = nextActiveIndex(attackerIdx, 1);
         }
         sendState();
-        setTimeout(runBotTurnIfNeeded, 950);
-        return;
+                return;
       }
 
       const atkCard = findBestAttackCard(isOpening);
@@ -233,8 +230,7 @@ function runBotTurnIfNeeded() {
         attacker.hand.splice(pos, 1);
         table.push({ attack: atkCard, defend: null });
         sendState();
-        setTimeout(runBotTurnIfNeeded, 950);
-        return;
+                return;
       } else if (!isOpening && allDefended) {
         table = [];
         dealCards();
@@ -244,8 +240,7 @@ function runBotTurnIfNeeded() {
           defenderIdx = nextActiveIndex(attackerIdx, 1);
         }
         sendState();
-        setTimeout(runBotTurnIfNeeded, 950);
-        return;
+                return;
       }
     }
   }
@@ -387,53 +382,7 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
-    if (msg.type === 'play_vs_bot') {
-  let human = players.find((p) => p.ws === ws);
-  if (!human) {
-    human = {
-      key: 'ws_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-      name: 'Игрок 1',
-      ws,
-      hand: [],
-      coins: 500
-    };
-  }
-  if (typeof human.coins !== 'number') human.coins = 500;
-
-  const stake = Number(roomSettings.stake) || 25;
-  if (human.coins < stake) {
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: 'error', message: `Не хватает монет на ставку ${stake}` }));
-    }
-    sendState();
-    return;
-  }
-
-  human.hand = [];
-  human.coins = human.coins - stake;
-
-  const bot = {
-    key: `bot_${Date.now()}`,
-    name: 'Бот Василий',
-    ws: null,
-    isBot: true,
-    coins: 500,
-    hand: []
-  };
-
-  players = [human, bot];
-  attackerIdx = 0;
-  defenderIdx = 1;
-  currentPot = stake * 2;
-  settledRound = false;
-  initRound();
-  attackerIdx = 0;
-  defenderIdx = 1;
-  sendState();
-  return;
-}
-
-if (msg.type === 'start_match') {
+    if (msg.type === 'start_match') {
       const stake = roomSettings.stake || 25;
       const activeHumans = players.filter((p) => !p.isBot);
       if (activeHumans.length < 2) {
@@ -529,8 +478,7 @@ if (msg.type === 'start_match') {
       p.hand.splice(pos, 1);
       table.push({ attack: card, defend: null });
       sendState();
-      setTimeout(runBotTurnIfNeeded, 950);
-    }
+          }
 
     if (msg.type === 'transfer' && playerIdx === defenderIdx && roomSettings.mode === 'pass') {
       const hasDefended = table.some((item) => item.defend);
@@ -569,8 +517,7 @@ if (msg.type === 'start_match') {
       p.hand.splice(pos, 1);
       pair.defend = card;
       sendState();
-      setTimeout(runBotTurnIfNeeded, 950);
-    }
+          }
 
     if (msg.type === 'pass' && playerIdx === attackerIdx) {
       if (table.length === 0 || !table.every((item) => item.defend)) return;
@@ -582,8 +529,7 @@ if (msg.type === 'start_match') {
         defenderIdx = nextActiveIndex(attackerIdx, 1);
       }
       sendState();
-      setTimeout(runBotTurnIfNeeded, 950);
-    }
+          }
 
     if (msg.type === 'take' && playerIdx === defenderIdx) {
       if (table.length === 0) return;
@@ -600,8 +546,7 @@ if (msg.type === 'start_match') {
         defenderIdx = nextActiveIndex(attackerIdx, 1);
       }
       sendState();
-      setTimeout(runBotTurnIfNeeded, 950);
-    }
+          }
   });
 });
 

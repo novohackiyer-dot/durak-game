@@ -370,6 +370,20 @@ wss.on('connection', (ws, req) => {
     let msg;
     try {
       msg = JSON.parse(raw.toString());
+    if (msg && msg.type === 'bind_referral') {
+      const res = bindReferral(msg.userId, msg.referrerId, (targetId, amount) => {
+        if (typeof players !== "undefined" && Array.isArray(players)) {
+          for (const pl of players) {
+            if (String(pl.key || pl.id || pl.userId || "") === String(targetId)) {
+              pl.coins = (pl.coins ?? 100) + amount;
+            }
+          }
+        }
+      });
+      if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'referral_bound', ...res }));
+      if (typeof sendState === "function") sendState();
+      return;
+    }
     } catch {
       return;
     }
@@ -586,6 +600,8 @@ server.listen(PORT, () => {
 
 // REFERRAL_SYSTEM_V1
 const FIRST_DEPOSIT_REF_RATE = 0.10;
+const REF_JOIN_INVITER_COINS = 100;
+const REF_JOIN_INVITED_COINS = 50;
 const referralStore = new Map();
 function getOrCreateRefProfile(userId) {
   const id = String(userId || "").trim();
@@ -595,13 +611,15 @@ function getOrCreateRefProfile(userId) {
       userId: id,
       referredBy: null,
       referrals: [],
+      joinBonusAwarded: false,
+      earnedFromReferrals: 0,
       firstDepositDone: false,
       earnedCoinsFromFirstDeposits: 0
     });
   }
   return referralStore.get(id);
 }
-function bindReferral(userId, referrerId) {
+function bindReferral(userId, referrerId, creditCoinsFn) {
   const uid = String(userId || "").trim();
   const rid = String(referrerId || "").trim();
   if (!uid || !rid || uid === rid) return { ok: false, reason: "invalid" };
@@ -610,7 +628,19 @@ function bindReferral(userId, referrerId) {
   if (user.referredBy) return { ok: false, reason: "already_bound", referredBy: user.referredBy };
   user.referredBy = rid;
   if (!ref.referrals.includes(uid)) ref.referrals.push(uid);
-  return { ok: true, referredBy: rid };
+  let inviterBonus = 0;
+  let invitedBonus = 0;
+  if (!user.joinBonusAwarded) {
+    user.joinBonusAwarded = true;
+    inviterBonus = REF_JOIN_INVITER_COINS;
+    invitedBonus = REF_JOIN_INVITED_COINS;
+    ref.earnedFromReferrals = (ref.earnedFromReferrals || 0) + inviterBonus;
+    if (typeof creditCoinsFn === "function") {
+      creditCoinsFn(rid, inviterBonus);
+      creditCoinsFn(uid, invitedBonus);
+    }
+  }
+  return { ok: true, referredBy: rid, inviterBonus, invitedBonus };
 }
 function recordFirstDepositCoins(userId, coinsAmount, creditCoinsFn) {
   const uid = String(userId || "").trim();

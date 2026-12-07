@@ -370,6 +370,8 @@ wss.on('connection', (ws, req) => {
     let msg;
     try {
       msg = JSON.parse(raw.toString());
+  } catch {
+  }
     if (msg && msg.type === 'bind_referral') {
       const res = bindReferral(msg.userId, msg.referrerId, (targetId, amount) => {
         if (typeof players !== "undefined" && Array.isArray(players)) {
@@ -382,9 +384,6 @@ wss.on('connection', (ws, req) => {
       });
       if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'referral_bound', ...res }));
       if (typeof sendState === "function") sendState();
-      return;
-    }
-    } catch {
       return;
     }
 

@@ -583,3 +583,47 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`Сервер Дурак запущен на порту ${PORT}`);
 });
+
+// REFERRAL_SYSTEM_V1
+const FIRST_DEPOSIT_REF_RATE = 0.10;
+const referralStore = new Map();
+function getOrCreateRefProfile(userId) {
+  const id = String(userId || "").trim();
+  if (!id) return null;
+  if (!referralStore.has(id)) {
+    referralStore.set(id, {
+      userId: id,
+      referredBy: null,
+      referrals: [],
+      firstDepositDone: false,
+      earnedCoinsFromFirstDeposits: 0
+    });
+  }
+  return referralStore.get(id);
+}
+function bindReferral(userId, referrerId) {
+  const uid = String(userId || "").trim();
+  const rid = String(referrerId || "").trim();
+  if (!uid || !rid || uid === rid) return { ok: false, reason: "invalid" };
+  const user = getOrCreateRefProfile(uid);
+  const ref = getOrCreateRefProfile(rid);
+  if (user.referredBy) return { ok: false, reason: "already_bound", referredBy: user.referredBy };
+  user.referredBy = rid;
+  if (!ref.referrals.includes(uid)) ref.referrals.push(uid);
+  return { ok: true, referredBy: rid };
+}
+function recordFirstDepositCoins(userId, coinsAmount, creditCoinsFn) {
+  const uid = String(userId || "").trim();
+  const num = Number(coinsAmount) || 0;
+  const user = getOrCreateRefProfile(uid);
+  if (!user || num <= 0 || user.firstDepositDone) return { bonusCoins: 0, referrerId: null };
+  user.firstDepositDone = true;
+  if (!user.referredBy) return { bonusCoins: 0, referrerId: null };
+  const bonusCoins = Math.floor(num * FIRST_DEPOSIT_REF_RATE);
+  const ref = getOrCreateRefProfile(user.referredBy);
+  if (ref && bonusCoins > 0) {
+    ref.earnedCoinsFromFirstDeposits += bonusCoins;
+    if (typeof creditCoinsFn === "function") creditCoinsFn(user.referredBy, bonusCoins);
+  }
+  return { bonusCoins, referrerId: user.referredBy };
+}

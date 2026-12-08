@@ -1,7 +1,79 @@
 const http = require('http');
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const WebSocket = require('ws');
+
+const BALANCES_FILE = path.join(__dirname, "balances.json");
+const BOT_TOKEN = process.env.BOT_TOKEN || "";
+const STAR_PACKAGES = { 10: 10, 50: 50, 100: 100, 250: 250 };
+
+let economyDb = { users: {}, platformFeeBalance: 0, processedCharges: {} };
+try {
+  if (fs.existsSync(BALANCES_FILE)) {
+    const parsed = JSON.parse(fs.readFileSync(BALANCES_FILE, "utf8"));
+    economyDb = {
+      users: parsed.users || {},
+      platformFeeBalance: Number(parsed.platformFeeBalance) || 0,
+      processedCharges: parsed.processedCharges || {}
+    };
+  }
+} catch (err) {
+  console.error("Ошибка чтения balances.json:", err.message);
+}
+
+function saveEconomy() {
+  const tmpFile = BALANCES_FILE + ".tmp";
+  fs.writeFileSync(tmpFile, JSON.stringify(economyDb, null, 2), "utf8");
+  fs.renameSync(tmpFile, BALANCES_FILE);
+}
+
+function getUserBalance(userKey, defaultCoins = 1000) {
+  if (!userKey) return defaultCoins;
+  if (typeof economyDb.users[userKey] !== "number") {
+    economyDb.users[userKey] = defaultCoins;
+    saveEconomy();
+  }
+  return economyDb.users[userKey];
+}
+
+function setUserBalance(userKey, amount) {
+  if (!userKey) return;
+  economyDb.users[userKey] = Math.max(0, Math.floor(amount));
+  saveEconomy();
+}
+
+function verifyTelegramInitData(initData) {
+  if (!initData || !BOT_TOKEN) return null;
+  try {
+    const params = new URLSearchParams(initData);
+    const hash = params.get("hash");
+    if (!hash) return null;
+    params.delete("hash");
+    const checkString = Array.from(params.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, v]) => k + "=" + v)
+      .join("\n");
+    const secretKey = crypto.createHmac("sha256", "WebAppData").update(BOT_TOKEN).digest();
+    const computedHash = crypto.createHmac("sha256", secretKey).update(checkString).digest("hex");
+    if (computedHash !== hash) return null;
+    const userRaw = params.get("user");
+    return userRaw ? JSON.parse(userRaw) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function tgApiCall(method, body) {
+  if (!BOT_TOKEN) throw new Error("BOT_TOKEN не задан на сервере");
+  const resp = await fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/" + method, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  return resp.json();
+}
+
 
 const SUITS = ['hearts', 'diamonds', 'clubs', 'spades'];
 const RANKS = [6, 7, 8, 9, 10, 11, 12, 13, 14]; // 36 cards
@@ -349,7 +421,12 @@ function checkFinish(room) {
       room.durak = losingPlayer ? losingPlayer.name : null;
       room.winner = winningPlayer ? winningPlayer.name : 'Ничья';
       if (winningPlayer) {
-        winningPlayer.coins += pot;
+        const fee = Math.floor(pot * 0.10);
+        const payout = pot - fee;
+        winningPlayer.coins += payout;
+        economyDb.platformFeeBalance += fee;
+        if (winningPlayer.key) setUserBalance(winningPlayer.key, winningPlayer.coins);
+        room.players.forEach(pl => { if (!pl.isBot && pl.key) setUserBalance(pl.key, pl.coins); });
       }
     } else {
       room.winner = 'Ничья';
@@ -460,6 +537,93 @@ const server = http.createServer((req, res) => {
   const cleanUrl = (req.url || '/').split('?')[0];
   const reqFile = cleanUrl === '/' ? 'index.html' : path.basename(cleanUrl);
   const filePath = path.join(__dirname, reqFile);
+  
+  if (req.method === "POST" && cleanUrl === "/api/stars/create-invoice") {
+    let rawBody = "";
+    req.on("data", chunk => { rawBody += chunk; });
+    req.on("end", async () => {
+      try {
+        const data = JSON.parse(rawBody || "{}");
+        const starsAmount = STAR_PACKAGES[Number(data.stars)] ? Number(data.stars) : 50;
+        const tgUser = verifyTelegramInitData(data.initData);
+        const userKey = tgUser && tgUser.id ? "tg_" + tgUser.id : String(data.userKey || "").trim();
+        if (!userKey) {
+          res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: false, error: "Не определён ID игрока" }));
+          return;
+        }
+        const invoiceRes = await tgApiCall("createInvoiceLink", {
+          title: "Пополнение баланса (" + starsAmount + " звёзд)",
+          description: "Начисление " + starsAmount + " монет для игры в Дурак",
+          payload: JSON.stringify({ userKey, stars: starsAmount }),
+          provider_token: "",
+          currency: "XTR",
+          prices: [{ label: starsAmount + " Telegram Stars", amount: starsAmount }]
+        });
+        if (!invoiceRes.ok || !invoiceRes.result) {
+          res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: false, error: invoiceRes.description || "Ошибка создания счёта" }));
+          return;
+        }
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, invoiceLink: invoiceRes.result, balance: getUserBalance(userKey) }));
+      } catch (err) {
+        res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.method === "GET" && cleanUrl === "/api/balance") {
+    const urlObj = new URL(req.url, "http://localhost");
+    const initData = urlObj.searchParams.get("initData") || "";
+    const tgUser = verifyTelegramInitData(initData);
+    const userKey = tgUser && tgUser.id ? "tg_" + tgUser.id : String(urlObj.searchParams.get("userKey") || "").trim();
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ ok: true, balance: userKey ? getUserBalance(userKey) : 0 }));
+    return;
+  }
+
+  if (req.method === "POST" && cleanUrl === "/telegram/webhook") {
+    let rawBody = "";
+    req.on("data", chunk => { rawBody += chunk; });
+    req.on("end", async () => {
+      try {
+        const update = JSON.parse(rawBody || "{}");
+        if (update.pre_checkout_query) {
+          await tgApiCall("answerPreCheckoutQuery", {
+            pre_checkout_query_id: update.pre_checkout_query.id,
+            ok: true
+          });
+        }
+        const msg = update.message;
+        if (msg && msg.successful_payment) {
+          const sp = msg.successful_payment;
+          const chargeId = sp.telegram_payment_charge_id;
+          if (chargeId && !economyDb.processedCharges[chargeId]) {
+            let meta = {};
+            try { meta = JSON.parse(sp.invoice_payload || "{}"); } catch (_) {}
+            const userKey = meta.userKey || (msg.from && msg.from.id ? "tg_" + msg.from.id : null);
+            const credited = Number(meta.stars) || Number(sp.total_amount) || 0;
+            if (userKey && credited > 0) {
+              const nextBal = getUserBalance(userKey) + credited;
+              setUserBalance(userKey, nextBal);
+              economyDb.processedCharges[chargeId] = { userKey, credited, at: Date.now() };
+              saveEconomy();
+            }
+          }
+        }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true }));
+      } catch (err) {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: false }));
+      }
+    });
+    return;
+  }
+
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
 

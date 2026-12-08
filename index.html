@@ -966,5 +966,131 @@
     }
 
 </script>
+
+<div id="stars-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#1a1f2b; color:#fff; border:1px solid rgba(255,255,255,0.16); border-radius:16px; padding:20px; width:100%; max-width:340px; text-align:center; box-shadow:0 12px 32px rgba(0,0,0,0.5);">
+    <div style="font-size:18px; font-weight:800; margin-bottom:6px;">Пополнение за Stars</div>
+    <div style="font-size:13px; opacity:0.8; margin-bottom:14px;">Выберите пакет звёзд (XTR) для зачисления монет</div>
+    <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:14px;">
+      <button type="button" class="stars-pkg-btn" data-stars="10" style="padding:12px 8px; border-radius:10px; border:1px solid rgba(255,223,107,0.4); background:rgba(255,223,107,0.12); color:#ffdf6b; font-weight:800; cursor:pointer;">10 ⭐</button>
+      <button type="button" class="stars-pkg-btn" data-stars="50" style="padding:12px 8px; border-radius:10px; border:1px solid rgba(255,223,107,0.4); background:rgba(255,223,107,0.12); color:#ffdf6b; font-weight:800; cursor:pointer;">50 ⭐</button>
+      <button type="button" class="stars-pkg-btn" data-stars="100" style="padding:12px 8px; border-radius:10px; border:1px solid rgba(255,223,107,0.4); background:rgba(255,223,107,0.12); color:#ffdf6b; font-weight:800; cursor:pointer;">100 ⭐</button>
+      <button type="button" class="stars-pkg-btn" data-stars="250" style="padding:12px 8px; border-radius:10px; border:1px solid rgba(255,223,107,0.4); background:rgba(255,223,107,0.12); color:#ffdf6b; font-weight:800; cursor:pointer;">250 ⭐</button>
+    </div>
+    <div id="stars-status" style="font-size:12px; min-height:18px; color:#ffdf6b; margin-bottom:10px;"></div>
+    <button type="button" id="stars-close-btn" style="width:100%; padding:10px; border-radius:10px; border:none; background:rgba(255,255,255,0.12); color:#fff; font-weight:700; cursor:pointer;">Закрыть</button>
+  </div>
+</div>
+
+
+<script>
+(function() {
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg && typeof tg.ready === "function") tg.ready();
+
+  const modal = document.getElementById("stars-modal");
+  const statusEl = document.getElementById("stars-status");
+  const closeBtn = document.getElementById("stars-close-btn");
+  const refillBtn = document.getElementById("btn-refill");
+
+  function getPlayerUserKey() {
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
+      return "tg_" + tg.initDataUnsafe.user.id;
+    }
+    let localKey = localStorage.getItem("durak_player_key");
+    if (!localKey) {
+      localKey = "web_" + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem("durak_player_key", localKey);
+    }
+    return localKey;
+  }
+
+  function applyServerBalance(coins) {
+    if (typeof coins !== "number" || Number.isNaN(coins)) return;
+    window.myCoins = coins;
+    localStorage.setItem("durak_coins", String(coins));
+    const lobbyCoins = document.getElementById("lobby-coins");
+    const gameCoins = document.getElementById("game-coins");
+    if (lobbyCoins) lobbyCoins.textContent = String(coins);
+    if (gameCoins) gameCoins.textContent = String(coins);
+    if (typeof send === "function") {
+      try { send({ type: "sync_coins", coins }); } catch (_) {}
+    }
+  }
+
+  async function refreshBalanceFromServer() {
+    try {
+      const initData = tg && tg.initData ? tg.initData : "";
+      const userKey = getPlayerUserKey();
+      const q = new URLSearchParams({ initData, userKey });
+      const res = await fetch("/api/balance?" + q.toString());
+      const data = await res.json();
+      if (data && data.ok && typeof data.balance === "number") {
+        applyServerBalance(data.balance);
+      }
+    } catch (_) {}
+  }
+
+  async function buyStarsPackage(stars) {
+    if (!statusEl) return;
+    statusEl.textContent = "Создаём счёт в Telegram Stars...";
+    try {
+      const initData = tg && tg.initData ? tg.initData : "";
+      const userKey = getPlayerUserKey();
+      const res = await fetch("/api/stars/create-invoice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stars, initData, userKey })
+      });
+      const data = await res.json();
+      if (!data || !data.ok || !data.invoiceLink) {
+        statusEl.textContent = (data && data.error) ? data.error : "Не удалось создать счёт";
+        return;
+      }
+      if (tg && typeof tg.openInvoice === "function") {
+        tg.openInvoice(data.invoiceLink, async (status) => {
+          if (status === "paid") {
+            statusEl.textContent = "Оплата прошла, обновляем баланс...";
+            await new Promise(r => setTimeout(r, 800));
+            await refreshBalanceFromServer();
+            statusEl.textContent = "Баланс обновлён!";
+          } else {
+            statusEl.textContent = "Оплата отменена или не завершена";
+          }
+        });
+      } else {
+        statusEl.textContent = "Ссылка счёта готова (откройте в Telegram Mini App)";
+      }
+    } catch (err) {
+      statusEl.textContent = "Ошибка сети: " + err.message;
+    }
+  }
+
+  if (refillBtn && modal) {
+    refillBtn.onclick = function(e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (statusEl) statusEl.textContent = "";
+      modal.style.display = "flex";
+    };
+  }
+
+  if (closeBtn && modal) {
+    closeBtn.onclick = function() {
+      modal.style.display = "none";
+    };
+  }
+
+  document.querySelectorAll(".stars-pkg-btn").forEach(btn => {
+    btn.onclick = function() {
+      const stars = Number(btn.getAttribute("data-stars")) || 50;
+      buyStarsPackage(stars);
+    };
+  });
+
+  refreshBalanceFromServer();
+})();
+</script>
+
 </body>
 </html>

@@ -3,195 +3,262 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Дурак Онлайн</title>
+  <title>Дурак Онлайн - Карточный Клуб</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
       width: 100%; height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #1a3c1a;
+      background: #0d1a10;
       color: #fff; overflow: hidden;
     }
     #app { width: 100%; height: 100%; position: relative; }
 
+    /* SPLASH / LOADING SCREEN */
+    #splash-screen {
+      position: absolute; inset: 0; z-index: 1000;
+      background: radial-gradient(circle at 50% 40%, #1f4728 0%, #0d1a10 80%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; transition: opacity 0.6s ease-out;
+    }
+    #splash-screen.fade-out { opacity: 0; pointer-events: none; }
+    .splash-logo {
+      font-size: 38px; font-weight: 900; font-style: italic; color: #ffdf6b;
+      text-shadow: 0 4px 12px rgba(0,0,0,0.7), 0 0 20px rgba(255,223,107,0.4);
+      letter-spacing: 2px; animation: pulseLogo 2s infinite ease-in-out;
+    }
+    @keyframes pulseLogo {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .splash-subtitle { font-size: 15px; font-weight: 600; color: #8cb899; text-transform: uppercase; letter-spacing: 3px; }
+    .spinner {
+      width: 40px; height: 40px; border: 4px solid rgba(255,223,107,0.2);
+      border-top-color: #ffdf6b; border-radius: 50%;
+      animation: spin 0.8s linear infinite; margin-top: 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
     /* LOBBY STYLE */
     #lobby-screen {
       position: absolute; inset: 0; z-index: 100;
-      background: radial-gradient(circle at 50% 35%, #2d5a2d 0%, #1a3c1a 100%);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 16px; text-align: center; padding: 20px; overflow-y: auto;
+      background: radial-gradient(circle at 50% 35%, #1a3c24 0%, #0c180e 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      gap: 14px; text-align: center; padding: 16px; overflow-y: auto;
     }
     #lobby-screen.hidden { display: none; }
-    .lobby-logo { font-size: 32px; font-weight: 900; font-style: italic; color: #ffdf6b; text-shadow: 0 4px 8px rgba(0,0,0,0.5); }
+    .lobby-logo { font-size: 28px; font-weight: 900; font-style: italic; color: #ffdf6b; text-shadow: 0 3px 6px rgba(0,0,0,0.6); margin-top: 10px; }
     
     .profile-card {
-      background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15);
-      padding: 10px 20px; border-radius: 12px; display: flex; align-items: center; gap: 12px;
-      font-weight: 700; font-size: 16px;
+      background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15);
+      padding: 8px 18px; border-radius: 12px; display: flex; align-items: center; gap: 12px;
+      font-weight: 700; font-size: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);
     }
     .coin-badge { color: #ffdf6b; display: flex; align-items: center; gap: 4px; }
     .btn-refill {
       background: #ffcc00; color: #000; border: none; padding: 4px 10px;
       border-radius: 6px; font-weight: 800; font-size: 12px; cursor: pointer; margin-left: 5px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3); transition: transform 0.1s;
     }
+    .btn-refill:active { transform: scale(0.95); }
 
     .lobby-section {
-      width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 8px; align-items: stretch;
+      width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 6px; align-items: stretch;
     }
-    .lobby-label { font-size: 13px; font-weight: 700; opacity: 0.85; text-align: left; }
+    .lobby-label { font-size: 13px; font-weight: 700; opacity: 0.85; text-align: left; color: #d0f0d8; }
     
     .selector-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .selector-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .selector-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 
     .btn-option {
-      background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.2);
-      color: #fff; padding: 10px; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer;
+      background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.18);
+      color: #fff; padding: 9px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer;
       transition: all 0.2s;
     }
     .btn-option.active {
-      background: #4cd964; border-color: #fff; color: #fff; box-shadow: 0 0 10px rgba(76,217,100,0.5);
+      background: #28a745; border-color: #ffdf6b; color: #fff; box-shadow: 0 0 12px rgba(40,167,69,0.6);
     }
 
-    .lobby-info { font-size: 14px; font-weight: 600; opacity: 0.9; margin-top: 5px; }
-    .lobby-error { font-size: 13px; font-weight: 700; color: #ff3b30; min-height: 18px; }
+    .room-box {
+      background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.12);
+      padding: 10px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 340px;
+    }
+    .room-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+    .room-input {
+      flex: 1; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.3);
+      color: #fff; padding: 8px 12px; border-radius: 8px; font-weight: 700; font-size: 14px; outline: none;
+    }
+    .room-input::placeholder { color: rgba(255,255,255,0.4); }
+    .btn-room-action {
+      background: #007aff; color: #fff; border: none; padding: 8px 14px;
+      border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap;
+    }
+    .code-badge { font-family: monospace; background: rgba(255,223,107,0.15); color: #ffdf6b; padding: 4px 10px; border-radius: 6px; font-size: 14px; font-weight: 800; border: 1px dashed #ffdf6b; }
+
+    .lobby-info { font-size: 13px; font-weight: 600; opacity: 0.9; margin-top: 2px; color: #ffdf6b; }
+    .lobby-error { font-size: 12px; font-weight: 700; color: #ff3b30; min-height: 16px; }
 
     .btn-play {
-      background: #4cd964; color: #fff; border: none; padding: 16px 48px;
-      font-size: 20px; font-weight: 800; border-radius: 999px; cursor: pointer;
-      box-shadow: 0 8px 16px rgba(0,0,0,0.3); transition: transform 0.1s; margin-top: 10px;
+      background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%); color: #fff; border: none; padding: 14px 40px;
+      font-size: 18px; font-weight: 900; border-radius: 999px; cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.4); transition: transform 0.1s; margin-top: 4px;
+      border: 2px solid rgba(255,255,255,0.3); text-shadow: 0 2px 4px rgba(0,0,0,0.3);
     }
-    .btn-play:active { transform: scale(0.95); }
-    .btn-play:disabled { background: #555; opacity: 0.6; cursor: not-allowed; }
+    .btn-play:active { transform: scale(0.96); }
+    .btn-play:disabled { background: #444; opacity: 0.6; cursor: not-allowed; border-color: transparent; }
 
-    /* GAME SCREEN STYLE */
+    /* GAME SCREEN STYLE - PREMIUM CARD CLUB TABLE */
     #game-screen {
       position: absolute; inset: 0; display: none; flex-direction: column;
-      background: radial-gradient(circle at 50% 50%, #2b5d2b 0%, #153015 100%);
+      background: radial-gradient(ellipse at center, #1b4d28 0%, #0d2211 65%, #07120a 100%);
+      border: 6px solid #2a1f14; box-shadow: inset 0 0 50px rgba(0,0,0,0.85);
     }
     #game-screen.active { display: flex; }
 
     /* TABLE LAYOUT */
-    .opponents-area { height: 100px; display: flex; justify-content: center; align-items: center; padding: 10px; gap: 15px; }
-    .opp-box { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .opponents-area { height: 110px; display: flex; justify-content: center; align-items: center; padding: 8px; gap: 12px; }
+    .opp-box { display: flex; flex-direction: column; align-items: center; gap: 3px; }
     .opp-avatar {
-      width: 50px; height: 50px; border-radius: 12px; background: #222;
-      border: 3px solid #ccc; position: relative; display: flex; align-items: center; justify-content: center;
+      width: 48px; height: 48px; border-radius: 50%; background: #182e1d;
+      border: 3px solid #8c7355; position: relative; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; box-shadow: 0 3px 8px rgba(0,0,0,0.5);
     }
-    .opp-avatar.active { border-color: #4cd964; box-shadow: 0 0 10px #4cd964; }
+    .opp-avatar.active { border-color: #ffdf6b; box-shadow: 0 0 12px #ffdf6b, 0 3px 8px rgba(0,0,0,0.5); }
     .opp-cards-badge {
-      position: absolute; bottom: -8px; right: -8px; background: #ff3b30;
-      padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 800;
+      position: absolute; bottom: -4px; right: -4px; background: #ff3b30;
+      padding: 1px 5px; border-radius: 999px; font-size: 10px; font-weight: 800; border: 1px solid #fff;
     }
-    .opp-name { font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+    .opp-name { font-size: 11px; font-weight: 700; text-shadow: 0 1px 2px #000; max-width: 70px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .opp-coins { font-size: 10px; color: #ffdf6b; font-weight: 700; }
 
     .center-area { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; }
     .table-cards {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;
-      max-width: 300px; padding: 20px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+      max-width: 320px; padding: 15px; background: radial-gradient(circle, rgba(20,50,28,0.4) 0%, rgba(10,25,14,0.7) 100%);
+      border-radius: 20px; border: 1px solid rgba(255,223,107,0.15); box-shadow: inset 0 0 20px rgba(0,0,0,0.6);
+      min-height: 120px; min-width: 260px; align-items: center; justify-items: center;
     }
-    .pair-slot { position: relative; width: 60px; height: 85px; }
+    .pair-slot { position: relative; width: 56px; height: 80px; }
 
     /* DECK & TRUMP */
-    .deck-area { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .deck-area { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .trump-card {
-      width: 45px; height: 65px; background: #fff; border-radius: 6px;
-      display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900;
-      border: 1px solid #999; transform: rotate(90deg) translateX(-15px); color: #000;
+      width: 42px; height: 60px; background: #fff; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900;
+      border: 1px solid #777; transform: rotate(90deg) translateX(-14px); color: #000;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
     }
     .deck-stack {
-      width: 45px; height: 65px; background: #c00; border: 2px solid #fff; border-radius: 6px;
-      display: flex; align-items: center; justify-content: center; font-weight: 900;
-      box-shadow: 2px 2px 5px rgba(0,0,0,0.5); z-index: 2;
+      width: 42px; height: 60px; background: linear-gradient(135deg, #b30000 0%, #660000 100%); border: 2px solid #fff; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px;
+      box-shadow: 3px 3px 8px rgba(0,0,0,0.6); z-index: 2;
     }
 
     /* PLAYER AREA */
-    .player-area { padding-bottom: 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .player-area { padding-bottom: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .hand-container {
       display: flex; justify-content: center; align-items: flex-end;
-      height: 100px; padding: 0 20px; max-width: 100%; overflow-x: auto;
+      height: 95px; padding: 0 15px; max-width: 100%; overflow-x: auto; gap: 4px;
     }
     .hand-container::-webkit-scrollbar { display: none; }
 
-    /* CARD STYLE */
+    /* CARD STYLE & ANIMATIONS */
     .play-card {
-      width: 60px; height: 85px; background: #fff; border-radius: 6px;
-      border: 1px solid #999; color: #000; font-weight: 900;
+      width: 58px; height: 82px; background: #fff; border-radius: 6px;
+      border: 1px solid #888; color: #000; font-weight: 900;
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-      flex-shrink: 0; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+      padding: 3px; box-shadow: 0 3px 6px rgba(0,0,0,0.35);
+      flex-shrink: 0; cursor: pointer; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
+      animation: dealCard 0.35s ease-out backwards; position: relative;
     }
-    .play-card.red { color: #f30; }
-    .play-card:hover { transform: translateY(-10px); box-shadow: 0 5px 15px rgba(0,0,0,0.4); }
-    .play-card.defend-card { position: absolute; top: 10px; left: 12px; z-index: 5; transform: rotate(8deg); }
-    .play-card.playable { outline: 3px solid #4cd964; }
+    @keyframes dealCard {
+      from { transform: translateY(-40px) scale(0.6); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .play-card.red { color: #d62828; }
+    .play-card:hover { transform: translateY(-12px); box-shadow: 0 8px 18px rgba(0,0,0,0.5); z-index: 10; }
+    .play-card.defend-card { position: absolute; top: 10px; left: 10px; z-index: 5; transform: rotate(10deg); box-shadow: 2px 4px 10px rgba(0,0,0,0.4); }
 
     /* HUD */
     .hud-bar {
       width: 100%; display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 20px; background: rgba(0,0,0,0.3); border-top: 1px solid rgba(255,255,255,0.1);
+      padding: 10px 16px; background: rgba(0,0,0,0.5); border-top: 1px solid rgba(255,255,255,0.12);
     }
     .player-info { display: flex; align-items: center; gap: 10px; }
-    .player-avatar { width: 40px; height: 40px; border-radius: 8px; background: #4cd964; display: flex; align-items: center; justify-content: center; font-weight: 800; }
-    .timer { font-weight: 800; color: #ffcc00; font-size: 18px; }
+    .player-avatar { width: 38px; height: 38px; border-radius: 50%; background: #28a745; display: flex; align-items: center; justify-content: center; font-weight: 800; border: 2px solid #ffdf6b; }
+    .timer { font-weight: 900; color: #ffcc00; font-size: 18px; text-shadow: 0 0 8px rgba(255,204,0,0.5); }
 
-    .action-buttons { display: flex; gap: 10px; margin-bottom: 5px; }
+    .action-buttons { display: flex; gap: 8px; margin-bottom: 2px; }
     .btn-action {
-      padding: 8px 16px; border-radius: 8px; border: none; font-weight: 800; cursor: pointer;
-      font-size: 14px; text-transform: uppercase; display: none;
+      padding: 7px 14px; border-radius: 8px; border: none; font-weight: 800; cursor: pointer;
+      font-size: 13px; text-transform: uppercase; display: none; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
     }
     .btn-bito { background: #fff; color: #000; }
     .btn-take { background: #ffdf6b; color: #000; }
-    .btn-transfer { background: #9be7ff; color: #000; }
+    .btn-transfer { background: #00d2ff; color: #000; }
 
     .dock-tools { display: flex; gap: 8px; align-items: center; }
     .btn-emoji {
-      width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.1);
-      border: none; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: transform 0.1s;
     }
+    .btn-emoji:active { transform: scale(0.9); }
 
     /* REACTIONS */
     .reactions-panel {
-      position: absolute; left: 10px; bottom: 80px; display: flex; flex-direction: column; gap: 5px;
+      position: absolute; left: 10px; bottom: 85px; display: flex; flex-direction: column; gap: 5px; z-index: 50;
     }
     .reaction-bubble {
-      position: absolute; background: rgba(255,255,255,0.9); color: #000;
-      padding: 4px 10px; border-radius: 15px; font-weight: 700; font-size: 14px;
-      animation: floatUp 2s forwards; pointer-events: none; z-index: 200;
+      position: absolute; background: rgba(255,255,255,0.92); color: #000;
+      padding: 5px 12px; border-radius: 16px; font-weight: 800; font-size: 14px;
+      animation: floatUp 2s forwards; pointer-events: none; z-index: 200; box-shadow: 0 4px 10px rgba(0,0,0,0.4);
     }
     @keyframes floatUp {
-      0% { transform: translateY(0); opacity: 1; }
-      100% { transform: translateY(-50px); opacity: 0; }
+      0% { transform: translateY(0) scale(0.8); opacity: 1; }
+      100% { transform: translateY(-60px) scale(1.1); opacity: 0; }
     }
 
     /* OVERLAYS */
     #overlay-result {
       position: absolute; inset: 0; background: rgba(0,0,0,0.85); z-index: 300;
-      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 15px; text-align: center; padding: 20px;
+      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 20px;
     }
-    .result-title { font-size: 32px; font-weight: 900; color: #ffdf6b; }
+    .result-title { font-size: 32px; font-weight: 900; color: #ffdf6b; text-shadow: 0 3px 8px rgba(0,0,0,0.6); }
     .result-durak { font-size: 16px; color: #ff3b30; font-weight: 700; }
-    .result-coins { font-size: 20px; font-weight: 800; color: #4cd964; }
+    .result-coins { font-size: 20px; font-weight: 800; color: #28a745; }
     .result-buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
     .btn-lobby { background: #555; color: #fff; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 16px; }
 
     .status-banner {
-      position: absolute; top: 110px; left: 50%; transform: translateX(-50%);
-      background: rgba(0,0,0,0.5); padding: 5px 15px; border-radius: 20px;
-      font-size: 12px; font-weight: 700; color: #fff; pointer-events: none;
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.6); padding: 4px 14px; border-radius: 20px;
+      font-size: 12px; font-weight: 700; color: #ffdf6b; pointer-events: none; border: 1px solid rgba(255,223,107,0.3);
     }
     .pot-banner {
-      position: absolute; top: 75px; left: 50%; transform: translateX(-50%);
-      background: rgba(255,223,107,0.2); border: 1px solid #ffdf6b; padding: 3px 12px; border-radius: 15px;
-      font-size: 12px; font-weight: 800; color: #ffdf6b; pointer-events: none;
+      position: absolute; top: 38px; left: 50%; transform: translateX(-50%);
+      background: rgba(40,167,69,0.25); border: 1px solid #28a745; padding: 3px 12px; border-radius: 15px;
+      font-size: 12px; font-weight: 800; color: #28a745; pointer-events: none;
+    }
+    .room-badge-game {
+      position: absolute; top: 12px; left: 16px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2);
+      padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; color: #ffdf6b;
     }
   </style>
 </head>
 <body>
   <div id="app">
+    <!-- SPLASH SCREEN -->
+    <div id="splash-screen">
+      <div class="splash-logo">ДУРАК ОНЛАЙН</div>
+      <div class="splash-subtitle">Премиальный Карточный Клуб</div>
+      <div class="spinner"></div>
+    </div>
+
     <!-- LOBBY -->
-    <div id="lobby-screen">
+    <div id="lobby-screen" class="hidden">
       <div class="lobby-logo">ДУРАК ОНЛАЙН</div>
       
       <div class="profile-card">
@@ -209,12 +276,35 @@
       </div>
 
       <div class="lobby-section">
+        <div class="lobby-label">Количество игроков</div>
+        <div class="selector-grid-3">
+          <button class="btn-option active" data-players="2" onclick="setMaxPlayers(2)">2 игрока</button>
+          <button class="btn-option" data-players="3" onclick="setMaxPlayers(3)">3 игрока</button>
+          <button class="btn-option" data-players="4" onclick="setMaxPlayers(4)">4 игрока</button>
+        </div>
+      </div>
+
+      <div class="lobby-section">
         <div class="lobby-label">Ставка (монет)</div>
         <div class="selector-grid-4">
           <button class="btn-option" data-stake="50" onclick="setStake(50)">50</button>
           <button class="btn-option active" data-stake="100" onclick="setStake(100)">100</button>
           <button class="btn-option" data-stake="250" onclick="setStake(250)">250</button>
           <button class="btn-option" data-stake="500" onclick="setStake(500)">500</button>
+        </div>
+      </div>
+
+      <!-- PRIVATE ROOMS SECTION -->
+      <div class="room-box">
+        <div class="lobby-label" style="margin-bottom: 2px;">Приватная комната</div>
+        <div class="room-row">
+          <div style="font-size:13px; font-weight:700;">Код: <span class="code-badge" id="current-room-code">----</span></div>
+          <button class="btn-room-action" style="background:#28a745;" onclick="createPrivateRoom()">Создать</button>
+          <button class="btn-room-action" style="background:#6c757d;" onclick="copyRoomCode()">Копировать</button>
+        </div>
+        <div class="room-row" style="margin-top: 4px;">
+          <input type="text" class="room-input" id="room-code-input" placeholder="Код комнаты..." maxlength="6" />
+          <button class="btn-room-action" onclick="joinRoomByCode()">Войти</button>
         </div>
       </div>
 
@@ -226,13 +316,15 @@
 
     <!-- GAME -->
     <div id="game-screen">
+      <div class="room-badge-game" id="game-room-code-badge">Комната: PUB</div>
+      <div class="pot-banner" id="pot-banner">Банк: 200 🪙</div>
+      <div class="status-banner" id="status-text">Ожидание хода...</div>
+
       <div class="opponents-area">
         <div id="opponents-container"></div>
       </div>
 
       <div class="center-area">
-        <div class="pot-banner" id="pot-banner">Банк: 200 🪙</div>
-        <div class="status-banner" id="status-text">Ожидание хода...</div>
         <div class="table-cards" id="table-zone"></div>
         
         <div class="deck-area">
@@ -306,15 +398,18 @@
 
     let currentMode = 'podkidnoy';
     let currentStake = 100;
+    let currentMaxPlayers = 2;
 
     const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${wsProtocol}//${location.host}/?uid=${uid}&name=${encodeURIComponent(displayName)}&coins=${myCoins}`;
     let ws = null, state = null;
+    let splashHidden = false;
 
     function connect() {
       ws = new WebSocket(wsUrl);
       ws.onopen = () => {
-        document.getElementById('lobby-status').textContent = 'Подключено. Ожидание 2-го игрока...';
+        document.getElementById('lobby-status').textContent = 'Подключено. Ожидание игроков...';
+        hideSplash();
         sendSettings();
       };
       ws.onmessage = (e) => {
@@ -342,6 +437,14 @@
       };
     }
 
+    function hideSplash() {
+      if (splashHidden) return;
+      splashHidden = true;
+      const splash = document.getElementById('splash-screen');
+      splash.classList.add('fade-out');
+      setTimeout(() => { splash.style.display = 'none'; }, 600);
+    }
+
     function send(obj) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); }
 
     function setMode(mode) {
@@ -351,6 +454,15 @@
         else btn.classList.remove('active');
       });
       sendSettings();
+    }
+
+    function setMaxPlayers(num) {
+      currentMaxPlayers = num;
+      document.querySelectorAll('#lobby-screen .selector-grid-3 .btn-option').forEach(btn => {
+        if (parseInt(btn.dataset.players, 10) === num) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+      send({ type: 'change_max_players', maxPlayers: num });
     }
 
     function setStake(stake) {
@@ -364,6 +476,32 @@
 
     function sendSettings() {
       send({ type: 'set_settings', mode: currentMode, stake: currentStake });
+    }
+
+    function createPrivateRoom() {
+      clearError();
+      send({ type: 'create_private_room', maxPlayers: currentMaxPlayers, stake: currentStake, mode: currentMode });
+    }
+
+    function joinRoomByCode() {
+      clearError();
+      const codeInput = document.getElementById('room-code-input').value.trim();
+      if (!codeInput) {
+        showError('Введите код комнаты!');
+        return;
+      }
+      send({ type: 'join_room_code', code: codeInput });
+    }
+
+    function copyRoomCode() {
+      if (state && state.roomCode) {
+        navigator.clipboard.writeText(state.roomCode).then(() => {
+          showError('Код комнаты скопирован!');
+          setTimeout(clearError, 2000);
+        }).catch(() => {
+          showError('Код: ' + state.roomCode);
+        });
+      }
     }
 
     function startMatch() {
@@ -406,6 +544,11 @@
       document.getElementById('lobby-coins').textContent = myCoins;
       document.getElementById('game-coins').textContent = myCoins;
 
+      if (state.roomCode) {
+        document.getElementById('current-room-code').textContent = state.roomCode;
+        document.getElementById('game-room-code-badge').textContent = `Комната: ${state.roomCode}`;
+      }
+
       if (state.status === 'playing') {
         lobby.classList.add('hidden');
         game.classList.add('active');
@@ -421,7 +564,7 @@
           document.getElementById('result-coins-change').textContent = 'Ставки возвращены (0 🪙)';
         } else if (isWinner) {
           document.getElementById('result-winner').textContent = 'ПОБЕДА!';
-          document.getElementById('result-coins-change').textContent = `+${state.pot / 2} 🪙`;
+          document.getElementById('result-coins-change').textContent = `+${state.pot - state.settings.stake} 🪙`;
         } else {
           document.getElementById('result-winner').textContent = 'ПОРАЖЕНИЕ';
           document.getElementById('result-coins-change').textContent = `-${state.settings.stake} 🪙`;
@@ -432,14 +575,16 @@
         game.classList.remove('active');
         result.style.display = 'none';
 
-        // Update status in lobby based on players count
         const statusEl = document.getElementById('lobby-status');
         const startBtn = document.getElementById('btn-start');
-        if (state.playersCount >= 2) {
-          statusEl.textContent = 'Игроков: 2 / 2. Готовы к битве!';
+        const maxP = state.settings.maxPlayers || 2;
+        const curP = state.playersCount || 1;
+
+        if (curP >= 2) {
+          statusEl.textContent = `Игроков: ${curP} / ${maxP}. Готовы к битве!`;
           startBtn.style.display = 'block';
         } else {
-          statusEl.textContent = 'Ожидание 2-го игрока...';
+          statusEl.textContent = `Ожидание игроков (${curP}/${maxP})...`;
           startBtn.style.display = 'none';
         }
       }
@@ -511,7 +656,7 @@
       return `
         <div class="play-card ${isRed ? 'red' : ''} ${extraClass}" data-id="${c.id}">
           <div>${rankText}${suitChar}</div>
-          <div style="font-size:24px; align-self:center">${suitChar}</div>
+          <div style="font-size:22px; align-self:center">${suitChar}</div>
           <div style="align-self:flex-end; transform:rotate(180deg)">${rankText}${suitChar}</div>
         </div>
       `;
@@ -522,7 +667,12 @@
       if (state.isAttacker) {
         send({ type: 'attack', cardId });
       } else if (state.isDefender) {
-        send({ type: 'defend', cardId });
+        const canTransfer = state.settings.mode === 'perevodnoy' && state.table.length > 0 && !state.table.some(p => p.defend);
+        if (canTransfer) {
+          send({ type: 'transfer', cardId });
+        } else {
+          send({ type: 'defend', cardId });
+        }
       }
     }
 
@@ -550,26 +700,6 @@
     document.getElementById('btn-take').onclick = () => send({ type: 'take' });
     document.getElementById('btn-restart').onclick = () => send({ type: 'restart' });
     document.getElementById('btn-restart-final').onclick = () => send({ type: 'restart' });
-    document.getElementById('btn-transfer').onclick = () => {
-      // If player wants to transfer, they can click a card in hand matching table rank
-      // Handled via onCardClick when isDefender and can transfer, but wait, transfer needs a card click.
-      // Let's make card click handle transfer if mode is perevodnoy and can transfer!
-    };
-
-    // Refine onCardClick for transfer
-    function onCardClick(cardId) {
-      if (!state || state.status !== 'playing') return;
-      if (state.isAttacker) {
-        send({ type: 'attack', cardId });
-      } else if (state.isDefender) {
-        const canTransfer = state.settings.mode === 'perevodnoy' && state.table.length > 0 && !state.table.some(p => p.defend);
-        if (canTransfer) {
-          send({ type: 'transfer', cardId });
-        } else {
-          send({ type: 'defend', cardId });
-        }
-      }
-    }
 
     connect();
   </script>

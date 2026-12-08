@@ -122,131 +122,13 @@ function initRound() {
   }
 }
 
-
-function findBestDefendCard(attackCard) {
-  const bot = players[defenderIdx];
-  if (!bot) return null;
-  const valid = bot.hand
-    .filter((c) => canBeat(attackCard, c, trumpSuit))
-    .sort((a, b) => {
-      const aTrump = a.suit === trumpSuit ? 1 : 0;
-      const bTrump = b.suit === trumpSuit ? 1 : 0;
-      if (aTrump !== bTrump) return aTrump - bTrump;
-      return a.rank - b.rank;
-    });
-  return valid[0] || null;
-}
-
-function findBestAttackCard(isOpening) {
-  const bot = players[attackerIdx];
-  const defender = players[defenderIdx];
-  if (!bot || !defender || table.length >= defender.hand.length) return null;
-
-  let candidates = bot.hand.slice();
-  if (!isOpening) {
-    const allowedRanks = new Set();
-    for (const pair of table) {
-      allowedRanks.add(pair.attack.rank);
-      if (pair.defend) allowedRanks.add(pair.defend.rank);
-    }
-    candidates = candidates.filter((c) => allowedRanks.has(c.rank));
-  }
-
-  candidates.sort((a, b) => {
-    const aTrump = a.suit === trumpSuit ? 1 : 0;
-    const bTrump = b.suit === trumpSuit ? 1 : 0;
-    if (aTrump !== bTrump) return aTrump - bTrump;
-    return a.rank - b.rank;
-  });
-
-  if (candidates.length === 0) return null;
-  const chosen = candidates[0];
-  // Не тратим козырь выше 10 при первом подкидывании, если есть другие варианты
-  if (!isOpening && chosen.suit === trumpSuit && chosen.rank > 10 && candidates.length > 1) {
-    const nonTrump = candidates.find((c) => c.suit !== trumpSuit);
-    if (nonTrump) return nonTrump;
-  }
-  return chosen;
-}
-
-function runBotTurnIfNeeded() {
-  if (status !== 'playing' || players.length < 2) return;
-
-  const attacker = players[attackerIdx];
-  const defender = players[defenderIdx];
-  if (!attacker || !defender) return;
-
-  // Если защищается бот
-  if (defender.isBot) {
-    const undefendedPair = table.find((item) => !item.defend);
-    if (undefendedPair) {
-      const defCard = findBestDefendCard(undefendedPair.attack);
-      if (defCard) {
-        const pos = defender.hand.findIndex((c) => c.id === defCard.id);
-        defender.hand.splice(pos, 1);
-        undefendedPair.defend = defCard;
-        sendState();
-                return;
-      } else {
-        // Бот берёт карты со стола
-        for (const item of table) {
-          defender.hand.push(item.attack);
-          if (item.defend) defender.hand.push(item.defend);
-        }
-        table = [];
-        dealCards();
-        checkFinish();
-        if (status === 'playing') {
-          attackerIdx = nextActiveIndex(defenderIdx, 1);
-          defenderIdx = nextActiveIndex(attackerIdx, 1);
-        }
-        sendState();
-                return;
-      }
-    }
-  }
-
-  // Если атакует бот
-  if (attacker.isBot) {
-    const isOpening = table.length === 0;
-    const allDefended = table.length > 0 && table.every((item) => item.defend);
-
-    if (isOpening || allDefended) {
-      if (!isOpening && table.length >= 4) {
-        table = [];
-        dealCards();
-        checkFinish();
-        if (status === 'playing') {
-          attackerIdx = nextActiveIndex(defenderIdx, 0);
-          defenderIdx = nextActiveIndex(attackerIdx, 1);
-        }
-        sendState();
-                return;
-      }
-
-      const atkCard = findBestAttackCard(isOpening);
-      if (atkCard) {
-        const pos = attacker.hand.findIndex((c) => c.id === atkCard.id);
-        attacker.hand.splice(pos, 1);
-        table.push({ attack: atkCard, defend: null });
-        sendState();
-                return;
-      } else if (!isOpening && allDefended) {
-        table = [];
-        dealCards();
-        checkFinish();
-        if (status === 'playing') {
-          attackerIdx = nextActiveIndex(defenderIdx, 0);
-          defenderIdx = nextActiveIndex(attackerIdx, 1);
-        }
-        sendState();
-                return;
-      }
-    }
-  }
-}
-
 function sendState() {
+  if (players.length >= 2 && status === 'waiting') {
+    initRound();
+  }
+  if (players.length >= 2 && status !== 'finished') {
+    status = 'playing';
+  }
   players.forEach((p, idx) => {
     if (!p.ws || p.ws.readyState !== WebSocket.OPEN) return;
     const others = players
@@ -270,12 +152,11 @@ function sendState() {
       deckCount: deck.length,
       myHand: p.hand,
       others,
-      status,
+      status: players.length >= 2 && status !== 'finished' ? 'playing' : status,
       playersCount: players.length,
       table,
       isAttacker: attackerIdx === idx,
       isDefender: defenderIdx === idx,
-      status,
       winner
     }));
   });
@@ -429,8 +310,7 @@ wss.on('connection', (ws, req) => {
     if (msg.type === 'restart') {
       initRound();
       sendState();
-      setTimeout(runBotTurnIfNeeded, 450);
-      return;
+            return;
     }
 
     if (msg.type === 'reaction') {

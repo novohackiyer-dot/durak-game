@@ -818,6 +818,10 @@ if (data && (data.status === 'playing' || Number(data.playersCount) >= 2 || (Arr
   const gameEl = document.getElementById('game-screen');
   if (lobbyEl) lobbyEl.classList.add('hidden');
   if (gameEl) gameEl.classList.add('active');
+  const banner = document.getElementById('turn-banner');
+  if (banner && (Number(data.playersCount) >= 2 || (Array.isArray(data.myHand) && data.myHand.length > 0))) {
+    // Hide waiting banner style if playing / cards present
+  }
 }
             if (Array.isArray(data.players)) {
               const meObj = data.players.find((pl) => pl.uid === uid || pl.name === displayName);
@@ -1140,12 +1144,22 @@ function syncOptionsUI() {
           }).join('');
 
       const banner = document.getElementById('turn-banner');
-      if (state.status === 'waiting') banner.textContent = `Ждём игроков (${state.playersCount || 1}/${state.settings?.maxPlayers || 2})...`;
-      else if (state.status === 'playing') {
-        if (state.isAttacker) banner.textContent = 'Ваш ход: атакуйте';
-        else if (state.isDefender) banner.textContent = transferModeSelected ? 'Выберите карту для перевода' : 'Ваш ход: отбивайтесь';
-        else banner.textContent = 'Ход других игроков';
-      } else if (state.status === 'finished') banner.textContent = `Игра окончена! Победитель: ${state.winner}`;
+      if (banner) {
+        if (state.status === 'waiting' && Number(state.playersCount || 1) < 2 && (!state.myHand || state.myHand.length === 0)) {
+          banner.style.display = 'block';
+          banner.textContent = `Ждём игроков (${state.playersCount || 1}/${state.settings?.maxPlayers || 2})...`;
+        } else if (state.status === 'playing' || Number(state.playersCount) >= 2 || (state.myHand && state.myHand.length > 0)) {
+          banner.style.display = 'block';
+          if (state.isAttacker) banner.textContent = 'Ваш ход: атакуйте';
+          else if (state.isDefender) banner.textContent = transferModeSelected ? 'Выберите карту для перевода' : 'Ваш ход: отбивайтесь';
+          else banner.textContent = 'Ход других игроков';
+        } else if (state.status === 'finished') {
+          banner.style.display = 'block';
+          banner.textContent = `Игра окончена! Победитель: ${state.winner}`;
+        } else {
+          banner.style.display = 'none';
+        }
+      }
 
       if ((state.table || []).length === 0 && (state.deckCount ?? 0) >= 18) {
         seenCardIds.clear();

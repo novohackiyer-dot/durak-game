@@ -1483,3 +1483,53 @@ function syncOptionsUI() {
     }
   });
 })();</script>
+<script><!-- TABLE_DOCK_BINDINGS -->
+
+(function bindTableDockActions() {
+  function goLobby() {
+    if (typeof enteredTable !== 'undefined') enteredTable = false;
+    document.body.classList.remove('in-game');
+    const game = document.getElementById('game-screen');
+    const lobby = document.getElementById('lobby-screen');
+    if (game) game.classList.remove('active');
+    if (lobby) lobby.classList.remove('hidden');
+    if (typeof render === 'function') render();
+  }
+
+  function doRestart() {
+    if (typeof send === 'function') {
+      send({ type: 'restart' });
+    }
+    const banner = document.getElementById('turn-banner');
+    if (banner) banner.textContent = 'Перезапуск стола...';
+  }
+
+  document.addEventListener('click', function (e) {
+    const t = e.target && e.target.closest ? e.target : null;
+    if (!t) return;
+    if (t.closest('#btn-to-lobby')) {
+      e.preventDefault();
+      e.stopPropagation();
+      goLobby();
+    } else if (t.closest('#btn-restart-table')) {
+      e.preventDefault();
+      e.stopPropagation();
+      doRestart();
+    }
+  }, true);
+
+  function attachDirect() {
+    const bLobby = document.getElementById('btn-to-lobby');
+    const bRestart = document.getElementById('btn-restart-table');
+    if (bLobby) bLobby.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); goLobby(); };
+    if (bRestart) bRestart.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); doRestart(); };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attachDirect);
+  } else {
+    attachDirect();
+  }
+})();
+
+</script>

@@ -811,6 +811,14 @@
             const oppTook = hadCardsOnTable && nowEmptyTable && !data.isDefender && (data.others?.[0]?.cardsCount || 0) > (state.others?.[0]?.cardsCount || 0);
             const bitoHappened = hadCardsOnTable && nowEmptyTable && !oppTook;
             state = data;
+if (data && (data.status === 'playing' || (Array.isArray(data.hand) && data.hand.length > 0))) {
+  if (typeof enteredTable !== 'undefined') enteredTable = true;
+  document.body.classList.add('in-game');
+  const lobbyEl = document.getElementById('lobby-screen');
+  const gameEl = document.getElementById('game-screen');
+  if (lobbyEl) lobbyEl.classList.add('hidden');
+  if (gameEl) gameEl.classList.add('active');
+}
             if (Array.isArray(data.players)) {
               const meObj = data.players.find((pl) => pl.uid === uid || pl.name === displayName);
               if (meObj && typeof meObj.coins === 'number') { coins = meObj.coins; syncWallets(); }

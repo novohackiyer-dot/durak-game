@@ -514,6 +514,15 @@
       send({ type: 'start_match' });
     }
 
+    function startMatchWithBot() {
+      clearError();
+      if (myCoins < currentStake) {
+        showError(`Недостаточно монет для ставки ${currentStake}! Пополните баланс.`);
+        return;
+      }
+      send({ type: 'start_with_bot' });
+    }
+
     function returnToLobby() {
       send({ type: 'to_lobby' });
       document.getElementById('overlay-result').style.display = 'none';

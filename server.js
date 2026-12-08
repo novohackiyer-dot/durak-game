@@ -101,6 +101,178 @@ function stopTimer(room) {
     clearInterval(room.turnTimer);
     room.turnTimer = null;
   }
+  if (room.botTimeout) {
+    clearTimeout(room.botTimeout);
+    room.botTimeout = null;
+  }
+}
+
+const BOT_NAMES = ['Бот Валера', 'Бот Серёга', 'Бот Николаич', 'Бот Игнат', 'Бот Петро', 'Бот Федор'];
+
+function getUniqueBotName(room) {
+  const existingNames = new Set(room.players.map(p => p.name));
+  for (const name of BOT_NAMES) {
+    if (!existingNames.has(name)) return name;
+  }
+  return 'Бот ' + Math.floor(Math.random() * 100);
+}
+
+function chooseBotAttackCard(bot, trumpSuit) {
+  if (!bot.hand || bot.hand.length === 0) return null;
+  const nonTrumps = bot.hand.filter(c => c.suit !== trumpSuit);
+  const trumps = bot.hand.filter(c => c.suit === trumpSuit);
+  if (nonTrumps.length > 0) {
+    nonTrumps.sort((a, b) => a.rank - b.rank);
+    return nonTrumps[0];
+  }
+  if (trumps.length > 0) {
+    trumps.sort((a, b) => a.rank - b.rank);
+    return trumps[0];
+  }
+  return bot.hand[0];
+}
+
+function chooseBotThrowInCard(bot, table, trumpSuit) {
+  const ranksOnTable = new Set();
+  table.forEach(item => {
+    ranksOnTable.add(item.attack.rank);
+    if (item.defend) ranksOnTable.add(item.defend.rank);
+  });
+  const matching = bot.hand.filter(c => ranksOnTable.has(c.rank));
+  if (matching.length === 0) return null;
+  const nonTrumps = matching.filter(c => c.suit !== trumpSuit);
+  if (nonTrumps.length > 0) {
+    nonTrumps.sort((a, b) => a.rank - b.rank);
+    return nonTrumps[0];
+  }
+  matching.sort((a, b) => a.rank - b.rank);
+  return matching[0];
+}
+
+function chooseBotDefenseCard(bot, attackCard, trumpSuit) {
+  const validCards = bot.hand.filter(c => canBeat(attackCard, c, trumpSuit));
+  if (validCards.length === 0) return null;
+  const nonTrumps = validCards.filter(c => c.suit !== trumpSuit);
+  const trumps = validCards.filter(c => c.suit === trumpSuit);
+  nonTrumps.sort((a, b) => a.rank - b.rank);
+  trumps.sort((a, b) => a.rank - b.rank);
+  if (nonTrumps.length > 0) return nonTrumps[0];
+  return trumps[0];
+}
+
+function chooseBotTransferCard(bot, room) {
+  if (room.table.length === 0) return null;
+  const baseRank = room.table[0].attack.rank;
+  const sameRankCards = bot.hand.filter(c => c.rank === baseRank);
+  if (sameRankCards.length === 0) return null;
+  const nonTrumps = sameRankCards.filter(c => c.suit !== room.trumpSuit);
+  if (nonTrumps.length > 0) {
+    nonTrumps.sort((a, b) => a.rank - b.rank);
+    return nonTrumps[0];
+  }
+  sameRankCards.sort((a, b) => a.rank - b.rank);
+  return sameRankCards[0];
+}
+
+function processBotTurn(room) {
+  if (room.status !== 'playing') return;
+  if (room.botTimeout) return;
+
+  const attacker = room.players[room.attackerIdx];
+  const defender = room.players[room.defenderIdx];
+
+  let isBotTurn = false;
+  if (attacker && attacker.isBot && room.table.length === 0) isBotTurn = true;
+  if (defender && defender.isBot && room.table.some(item => !item.defend)) isBotTurn = true;
+  if (attacker && attacker.isBot && room.table.length > 0 && room.table.every(item => item.defend)) isBotTurn = true;
+
+  if (!isBotTurn) return;
+
+  room.botTimeout = setTimeout(() => {
+    room.botTimeout = null;
+    if (room.status !== 'playing') return;
+
+    const curAttacker = room.players[room.attackerIdx];
+    const curDefender = room.players[room.defenderIdx];
+
+    if (curAttacker && curAttacker.isBot && room.table.length === 0) {
+      const card = chooseBotAttackCard(curAttacker, room.trumpSuit);
+      if (card) {
+        const idx = curAttacker.hand.findIndex(c => c.id === card.id);
+        if (idx !== -1) {
+          curAttacker.hand.splice(idx, 1);
+          room.table.push({ attack: card, defend: null });
+          startTimer(room);
+          sendState(room);
+          processBotTurn(room);
+        }
+      }
+      return;
+    }
+
+    if (curAttacker && curAttacker.isBot && room.table.length > 0 && room.table.every(item => item.defend)) {
+      const canThrowIn = room.table.length < 6 && curDefender.hand.length > room.table.length;
+      const matchingCard = canThrowIn ? chooseBotThrowInCard(curAttacker, room.table, room.trumpSuit) : null;
+
+      if (matchingCard && Math.random() < 0.7) {
+        const idx = curAttacker.hand.findIndex(c => c.id === matchingCard.id);
+        if (idx !== -1) {
+          curAttacker.hand.splice(idx, 1);
+          room.table.push({ attack: matchingCard, defend: null });
+          startTimer(room);
+          sendState(room);
+          processBotTurn(room);
+          return;
+        }
+      }
+
+      finishTurn(room, false);
+      return;
+    }
+
+    if (curDefender && curDefender.isBot && room.table.some(item => !item.defend)) {
+      if (room.settings.mode === 'perevodnoy' && !room.table.some(item => item.defend) && room.table.length > 0) {
+        const transCard = chooseBotTransferCard(curDefender, room);
+        if (transCard && Math.random() < 0.6) {
+          const nextDefIdx = nextIndex(room, room.defenderIdx);
+          const nextDef = room.players[nextDefIdx];
+          if (nextDef.hand.length >= room.table.length + 1) {
+            const idx = curDefender.hand.findIndex(c => c.id === transCard.id);
+            if (idx !== -1) {
+              curDefender.hand.splice(idx, 1);
+              room.table.push({ attack: transCard, defend: null });
+              room.attackerIdx = room.defenderIdx;
+              room.defenderIdx = nextDefIdx;
+              startTimer(room);
+              sendState(room);
+              processBotTurn(room);
+              return;
+            }
+          }
+        }
+      }
+
+      const unbeatenItem = room.table.find(item => !item.defend);
+      if (unbeatenItem) {
+        const defCard = chooseBotDefenseCard(curDefender, unbeatenItem.attack, room.trumpSuit);
+        if (defCard) {
+          const idx = curDefender.hand.findIndex(c => c.id === defCard.id);
+          if (idx !== -1) {
+            curDefender.hand.splice(idx, 1);
+            unbeatenItem.defend = defCard;
+            startTimer(room);
+            sendState(room);
+            processBotTurn(room);
+            return;
+          }
+        } else {
+          takeCards(room, room.defenderIdx);
+          return;
+        }
+      }
+    }
+
+  }, 800);
 }
 
 function startTimer(room) {
@@ -163,6 +335,7 @@ function initRound(room) {
   
   startTimer(room);
   sendState(room);
+  processBotTurn(room);
 }
 
 function dealCards(room) {
@@ -227,6 +400,7 @@ function takeCards(room, pIdx) {
     startTimer(room);
   }
   sendState(room);
+  processBotTurn(room);
 }
 
 function finishTurn(room, took) {
@@ -243,6 +417,7 @@ function finishTurn(room, took) {
     startTimer(room);
   }
   sendState(room);
+  processBotTurn(room);
 }
 
 function sendState(room) {
@@ -255,7 +430,8 @@ function sendState(room) {
         coins: other.coins,
         cardsCount: other.hand.length,
         isAttacker: oIdx === room.attackerIdx,
-        isDefender: oIdx === room.defenderIdx
+        isDefender: oIdx === room.defenderIdx,
+        isBot: !!other.isBot
       }))
       .filter((item) => item.index !== idx);
 
@@ -340,6 +516,10 @@ wss.on('connection', (ws, req) => {
   };
 
   let currentRoom = findOrCreatePublicRoom(2);
+  const botIdx = currentRoom.players.findIndex(p => p.isBot);
+  if (botIdx !== -1 && currentRoom.status === 'waiting') {
+    currentRoom.players.splice(botIdx, 1);
+  }
   currentRoom.players.push(player);
   sendState(currentRoom);
 
@@ -394,8 +574,18 @@ wss.on('connection', (ws, req) => {
         return;
       }
       if (targetRoom.players.length >= targetRoom.settings.maxPlayers) {
-        ws.send(JSON.stringify({ type: 'error', message: 'Комната заполнена' }));
-        return;
+        const botIdx = targetRoom.players.findIndex(p => p.isBot);
+        if (targetRoom.status === 'waiting' && botIdx !== -1) {
+          targetRoom.players.splice(botIdx, 1);
+        } else {
+          ws.send(JSON.stringify({ type: 'error', message: 'Комната заполнена' }));
+          return;
+        }
+      } else {
+        const botIdx = targetRoom.players.findIndex(p => p.isBot);
+        if (targetRoom.status === 'waiting' && botIdx !== -1) {
+          targetRoom.players.splice(botIdx, 1);
+        }
       }
       removePlayerFromAllRooms(ws);
       targetRoom.players.push(player);
@@ -428,15 +618,31 @@ wss.on('connection', (ws, req) => {
       }
     }
 
-    if (msg.type === 'start_match') {
+    if (msg.type === 'start_match' || msg.type === 'start_with_bot') {
       if (currentRoom.status !== 'waiting') return;
+      
+      const playWithBot = msg.type === 'start_with_bot' || currentRoom.players.length < 2;
+      
+      if (playWithBot) {
+        while (currentRoom.players.length < currentRoom.settings.maxPlayers) {
+          currentRoom.players.push({
+            key: 'bot_' + Math.random().toString(36).slice(2, 6),
+            name: getUniqueBotName(currentRoom),
+            coins: 1000,
+            ws: null,
+            hand: [],
+            isBot: true
+          });
+        }
+      }
+
       if (currentRoom.players.length < 2) {
         ws.send(JSON.stringify({ type: 'error', message: 'Нужно минимум 2 игрока для начала!' }));
         return;
       }
       const stake = currentRoom.settings.stake;
       for (const p of currentRoom.players) {
-        if (p.coins < stake) {
+        if (!p.isBot && p.coins < stake) {
           currentRoom.players.forEach(pl => {
             if (pl.ws && pl.ws.readyState === WebSocket.OPEN) {
               pl.ws.send(JSON.stringify({
@@ -450,9 +656,10 @@ wss.on('connection', (ws, req) => {
       }
 
       currentRoom.players.forEach(p => {
-        p.coins -= stake;
+        if (!p.isBot) p.coins -= stake;
       });
       initRound(currentRoom);
+      processBotTurn(currentRoom);
     }
 
     if (msg.type === 'refill_coins') {

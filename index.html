@@ -20,17 +20,49 @@
       position: absolute; inset: 0; z-index: 100;
       background: radial-gradient(circle at 50% 35%, #2d5a2d 0%, #1a3c1a 100%);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 20px; text-align: center; padding: 20px;
+      gap: 16px; text-align: center; padding: 20px; overflow-y: auto;
     }
     #lobby-screen.hidden { display: none; }
     .lobby-logo { font-size: 32px; font-weight: 900; font-style: italic; color: #ffdf6b; text-shadow: 0 4px 8px rgba(0,0,0,0.5); }
-    .lobby-info { font-size: 16px; opacity: 0.9; }
+    
+    .profile-card {
+      background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15);
+      padding: 10px 20px; border-radius: 12px; display: flex; align-items: center; gap: 12px;
+      font-weight: 700; font-size: 16px;
+    }
+    .coin-badge { color: #ffdf6b; display: flex; align-items: center; gap: 4px; }
+    .btn-refill {
+      background: #ffcc00; color: #000; border: none; padding: 4px 10px;
+      border-radius: 6px; font-weight: 800; font-size: 12px; cursor: pointer; margin-left: 5px;
+    }
+
+    .lobby-section {
+      width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 8px; align-items: stretch;
+    }
+    .lobby-label { font-size: 13px; font-weight: 700; opacity: 0.85; text-align: left; }
+    
+    .selector-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .selector-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+    .btn-option {
+      background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.2);
+      color: #fff; padding: 10px; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-option.active {
+      background: #4cd964; border-color: #fff; color: #fff; box-shadow: 0 0 10px rgba(76,217,100,0.5);
+    }
+
+    .lobby-info { font-size: 14px; font-weight: 600; opacity: 0.9; margin-top: 5px; }
+    .lobby-error { font-size: 13px; font-weight: 700; color: #ff3b30; min-height: 18px; }
+
     .btn-play {
       background: #4cd964; color: #fff; border: none; padding: 16px 48px;
       font-size: 20px; font-weight: 800; border-radius: 999px; cursor: pointer;
-      box-shadow: 0 8px 16px rgba(0,0,0,0.3); transition: transform 0.1s;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3); transition: transform 0.1s; margin-top: 10px;
     }
     .btn-play:active { transform: scale(0.95); }
+    .btn-play:disabled { background: #555; opacity: 0.6; cursor: not-allowed; }
 
     /* GAME SCREEN STYLE */
     #game-screen {
@@ -40,7 +72,7 @@
     #game-screen.active { display: flex; }
 
     /* TABLE LAYOUT */
-    .opponents-area { height: 100px; display: flex; justify-content: center; align-items: center; padding: 10px; }
+    .opponents-area { height: 100px; display: flex; justify-content: center; align-items: center; padding: 10px; gap: 15px; }
     .opp-box { display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .opp-avatar {
       width: 50px; height: 50px; border-radius: 12px; background: #222;
@@ -52,6 +84,7 @@
       padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 800;
     }
     .opp-name { font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+    .opp-coins { font-size: 10px; color: #ffdf6b; font-weight: 700; }
 
     .center-area { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; }
     .table-cards {
@@ -112,13 +145,15 @@
     .btn-take { background: #ffdf6b; color: #000; }
     .btn-transfer { background: #9be7ff; color: #000; }
 
+    .dock-tools { display: flex; gap: 8px; align-items: center; }
+    .btn-emoji {
+      width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.1);
+      border: none; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+
     /* REACTIONS */
     .reactions-panel {
       position: absolute; left: 10px; bottom: 80px; display: flex; flex-direction: column; gap: 5px;
-    }
-    .btn-emoji {
-      width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.1);
-      border: none; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
     .reaction-bubble {
       position: absolute; background: rgba(255,255,255,0.9); color: #000;
@@ -133,16 +168,23 @@
     /* OVERLAYS */
     #overlay-result {
       position: absolute; inset: 0; background: rgba(0,0,0,0.85); z-index: 300;
-      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 15px; text-align: center; padding: 20px;
     }
     .result-title { font-size: 32px; font-weight: 900; color: #ffdf6b; }
-    .result-durak { font-size: 18px; color: #ff3b30; font-weight: 700; }
-    .btn-lobby { background: #555; color: #fff; border: none; padding: 12px 30px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .result-durak { font-size: 16px; color: #ff3b30; font-weight: 700; }
+    .result-coins { font-size: 20px; font-weight: 800; color: #4cd964; }
+    .result-buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+    .btn-lobby { background: #555; color: #fff; border: none; padding: 12px 24px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 16px; }
 
     .status-banner {
       position: absolute; top: 110px; left: 50%; transform: translateX(-50%);
       background: rgba(0,0,0,0.5); padding: 5px 15px; border-radius: 20px;
       font-size: 12px; font-weight: 700; color: #fff; pointer-events: none;
+    }
+    .pot-banner {
+      position: absolute; top: 75px; left: 50%; transform: translateX(-50%);
+      background: rgba(255,223,107,0.2); border: 1px solid #ffdf6b; padding: 3px 12px; border-radius: 15px;
+      font-size: 12px; font-weight: 800; color: #ffdf6b; pointer-events: none;
     }
   </style>
 </head>
@@ -151,9 +193,35 @@
     <!-- LOBBY -->
     <div id="lobby-screen">
       <div class="lobby-logo">ДУРАК ОНЛАЙН</div>
+      
+      <div class="profile-card">
+        <div id="lobby-my-name">Игрок</div>
+        <div class="coin-badge">🪙 <span id="lobby-coins">1000</span></div>
+        <button class="btn-refill" id="btn-refill">+1000</button>
+      </div>
+
+      <div class="lobby-section">
+        <div class="lobby-label">Режим игры</div>
+        <div class="selector-grid">
+          <button class="btn-option active" data-mode="podkidnoy" onclick="setMode('podkidnoy')">Подкидной</button>
+          <button class="btn-option" data-mode="perevodnoy" onclick="setMode('perevodnoy')">Переводной</button>
+        </div>
+      </div>
+
+      <div class="lobby-section">
+        <div class="lobby-label">Ставка (монет)</div>
+        <div class="selector-grid-4">
+          <button class="btn-option" data-stake="50" onclick="setStake(50)">50</button>
+          <button class="btn-option active" data-stake="100" onclick="setStake(100)">100</button>
+          <button class="btn-option" data-stake="250" onclick="setStake(250)">250</button>
+          <button class="btn-option" data-stake="500" onclick="setStake(500)">500</button>
+        </div>
+      </div>
+
+      <div class="lobby-error" id="lobby-error"></div>
       <div class="lobby-info" id="lobby-status">Ожидание подключения...</div>
-      <button class="btn-play" id="btn-start" style="display:none">ИГРАТЬ</button>
-      <div id="settings-preview">Режим: Подкидной · 36 карт</div>
+      
+      <button class="btn-play" id="btn-start" style="display:none" onclick="startMatch()">ИГРАТЬ</button>
     </div>
 
     <!-- GAME -->
@@ -163,6 +231,7 @@
       </div>
 
       <div class="center-area">
+        <div class="pot-banner" id="pot-banner">Банк: 200 🪙</div>
         <div class="status-banner" id="status-text">Ожидание хода...</div>
         <div class="table-cards" id="table-zone"></div>
         
@@ -184,10 +253,14 @@
       <div class="hud-bar">
         <div class="player-info">
           <div class="player-avatar" id="my-avatar">Я</div>
-          <div class="player-name" id="my-name">Игрок</div>
+          <div>
+            <div class="player-name" id="my-name">Игрок</div>
+            <div style="font-size:11px; color:#ffdf6b; font-weight:700;">🪙 <span id="game-coins">1000</span></div>
+          </div>
         </div>
         <div class="timer" id="game-timer">30</div>
         <div class="dock-tools">
+          <button class="btn-emoji" onclick="returnToLobby()" title="В лобби">🚪</button>
           <button class="btn-emoji" id="btn-restart" title="Рестарт">🔄</button>
         </div>
       </div>
@@ -204,8 +277,11 @@
     <div id="overlay-result">
       <div class="result-title" id="result-winner">НИЧЬЯ</div>
       <div class="result-durak" id="result-durak-name"></div>
-      <button class="btn-play" id="btn-restart-final">РЕСТАРТ</button>
-      <button class="btn-lobby" id="btn-to-lobby">В ЛОББИ</button>
+      <div class="result-coins" id="result-coins-change"></div>
+      <div class="result-buttons">
+        <button class="btn-play" style="padding:12px 30px; font-size:16px; margin:0;" id="btn-restart-final">РЕСТАРТ</button>
+        <button class="btn-lobby" onclick="returnToLobby()">В ЛОББИ</button>
+      </div>
     </div>
   </div>
 
@@ -218,52 +294,158 @@
 
     const uid = tg?.initDataUnsafe?.user?.id || 'u_' + Math.random().toString(36).slice(2, 10);
     const displayName = tg?.initDataUnsafe?.user?.first_name || 'Игрок';
+    
+    let myCoins = parseInt(localStorage.getItem('durak_coins') || '1000', 10);
+    if (isNaN(myCoins)) myCoins = 1000;
+
     document.getElementById('my-name').textContent = displayName;
+    document.getElementById('lobby-my-name').textContent = displayName;
     document.getElementById('my-avatar').textContent = displayName.charAt(0);
+    document.getElementById('lobby-coins').textContent = myCoins;
+    document.getElementById('game-coins').textContent = myCoins;
+
+    let currentMode = 'podkidnoy';
+    let currentStake = 100;
 
     const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${wsProtocol}//${location.host}/?uid=${uid}&name=${encodeURIComponent(displayName)}`;
+    const wsUrl = `${wsProtocol}//${location.host}/?uid=${uid}&name=${encodeURIComponent(displayName)}&coins=${myCoins}`;
     let ws = null, state = null;
 
     function connect() {
       ws = new WebSocket(wsUrl);
       ws.onopen = () => {
         document.getElementById('lobby-status').textContent = 'Подключено. Ожидание 2-го игрока...';
-        document.getElementById('btn-start').style.display = 'block';
+        sendSettings();
       };
       ws.onmessage = (e) => {
         const msg = JSON.parse(e.data);
         if (msg.type === 'state') {
           state = msg;
+          if (typeof state.myCoins === 'number') {
+            myCoins = state.myCoins;
+            localStorage.setItem('durak_coins', myCoins);
+            document.getElementById('lobby-coins').textContent = myCoins;
+            document.getElementById('game-coins').textContent = myCoins;
+          }
           render();
         } else if (msg.type === 'timer') {
           updateTimer(msg.timeLeft, msg.attackerIdx, msg.defenderIdx);
         } else if (msg.type === 'reaction') {
           showReaction(msg.fromName, msg.emoji);
+        } else if (msg.type === 'error') {
+          showError(msg.message);
         }
       };
-      ws.onclose = () => setTimeout(connect, 2000);
+      ws.onclose = () => {
+        document.getElementById('lobby-status').textContent = 'Соединение потеряно. Переподключение...';
+        setTimeout(connect, 2000);
+      };
     }
 
     function send(obj) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.querySelectorAll('#lobby-screen .selector-grid .btn-option').forEach(btn => {
+        if (btn.dataset.mode === mode) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+      sendSettings();
+    }
+
+    function setStake(stake) {
+      currentStake = stake;
+      document.querySelectorAll('#lobby-screen .selector-grid-4 .btn-option').forEach(btn => {
+        if (parseInt(btn.dataset.stake, 10) === stake) btn.classList.add('active');
+        else btn.classList.remove('active');
+      });
+      sendSettings();
+    }
+
+    function sendSettings() {
+      send({ type: 'set_settings', mode: currentMode, stake: currentStake });
+    }
+
+    function startMatch() {
+      clearError();
+      if (myCoins < currentStake) {
+        showError(`Недостаточно монет для ставки ${currentStake}! Пополните баланс.`);
+        return;
+      }
+      send({ type: 'start_match' });
+    }
+
+    function returnToLobby() {
+      send({ type: 'to_lobby' });
+      document.getElementById('overlay-result').style.display = 'none';
+      document.getElementById('game-screen').classList.remove('active');
+      document.getElementById('lobby-screen').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-refill').onclick = () => {
+      myCoins = 1000;
+      localStorage.setItem('durak_coins', myCoins);
+      document.getElementById('lobby-coins').textContent = myCoins;
+      document.getElementById('game-coins').textContent = myCoins;
+      send({ type: 'sync_coins', coins: myCoins });
+      clearError();
+    };
+
+    function showError(msg) {
+      document.getElementById('lobby-error').textContent = msg;
+    }
+    function clearError() {
+      document.getElementById('lobby-error').textContent = '';
+    }
 
     function render() {
       const lobby = document.getElementById('lobby-screen');
       const game = document.getElementById('game-screen');
       const result = document.getElementById('overlay-result');
 
+      document.getElementById('lobby-coins').textContent = myCoins;
+      document.getElementById('game-coins').textContent = myCoins;
+
       if (state.status === 'playing') {
         lobby.classList.add('hidden');
         game.classList.add('active');
         result.style.display = 'none';
+        clearError();
       } else if (state.status === 'finished') {
         result.style.display = 'flex';
-        document.getElementById('result-winner').textContent = state.winner === 'Ничья' ? 'НИЧЬЯ' : 'ПОБЕДА: ' + state.winner;
+        const isWinner = state.winner === displayName;
+        const isDraw = state.winner === 'Ничья';
+        
+        if (isDraw) {
+          document.getElementById('result-winner').textContent = 'НИЧЬЯ';
+          document.getElementById('result-coins-change').textContent = 'Ставки возвращены (0 🪙)';
+        } else if (isWinner) {
+          document.getElementById('result-winner').textContent = 'ПОБЕДА!';
+          document.getElementById('result-coins-change').textContent = `+${state.pot / 2} 🪙`;
+        } else {
+          document.getElementById('result-winner').textContent = 'ПОРАЖЕНИЕ';
+          document.getElementById('result-coins-change').textContent = `-${state.settings.stake} 🪙`;
+        }
         document.getElementById('result-durak-name').textContent = state.durak ? 'Дурак: ' + state.durak : '';
       } else {
         lobby.classList.remove('hidden');
         game.classList.remove('active');
+        result.style.display = 'none';
+
+        // Update status in lobby based on players count
+        const statusEl = document.getElementById('lobby-status');
+        const startBtn = document.getElementById('btn-start');
+        if (state.playersCount >= 2) {
+          statusEl.textContent = 'Игроков: 2 / 2. Готовы к битве!';
+          startBtn.style.display = 'block';
+        } else {
+          statusEl.textContent = 'Ожидание 2-го игрока...';
+          startBtn.style.display = 'none';
+        }
       }
+
+      // Pot banner
+      document.getElementById('pot-banner').textContent = `Банк: ${state.pot || 200} 🪙`;
 
       // Opponents
       const oppContainer = document.getElementById('opponents-container');
@@ -274,6 +456,7 @@
             <div class="opp-cards-badge">${o.cardsCount}</div>
           </div>
           <div class="opp-name">${o.name}</div>
+          <div class="opp-coins">🪙 ${o.coins}</div>
         </div>
       `).join('');
 
@@ -305,7 +488,6 @@
       const handContainer = document.getElementById('my-hand');
       handContainer.innerHTML = (state.myHand || []).map(c => createCardHtml(c, 'hand-card')).join('');
       
-      // Click listeners for cards in hand
       document.querySelectorAll('.hand-card').forEach(el => {
         el.onclick = () => onCardClick(el.dataset.id);
       });
@@ -340,8 +522,6 @@
       if (state.isAttacker) {
         send({ type: 'attack', cardId });
       } else if (state.isDefender) {
-        // Simple logic: if only one card on table is not beaten, beat it. 
-        // In more complex cases server handles logic.
         send({ type: 'defend', cardId });
       }
     }
@@ -366,16 +546,30 @@
     }
 
     // Event Bindings
-    document.getElementById('btn-start').onclick = () => send({ type: 'start_match' });
     document.getElementById('btn-bito').onclick = () => send({ type: 'pass' });
     document.getElementById('btn-take').onclick = () => send({ type: 'take' });
     document.getElementById('btn-restart').onclick = () => send({ type: 'restart' });
     document.getElementById('btn-restart-final').onclick = () => send({ type: 'restart' });
-    document.getElementById('btn-to-lobby').onclick = () => {
-      document.getElementById('overlay-result').style.display = 'none';
-      document.getElementById('game-screen').classList.remove('active');
-      document.getElementById('lobby-screen').classList.remove('hidden');
+    document.getElementById('btn-transfer').onclick = () => {
+      // If player wants to transfer, they can click a card in hand matching table rank
+      // Handled via onCardClick when isDefender and can transfer, but wait, transfer needs a card click.
+      // Let's make card click handle transfer if mode is perevodnoy and can transfer!
     };
+
+    // Refine onCardClick for transfer
+    function onCardClick(cardId) {
+      if (!state || state.status !== 'playing') return;
+      if (state.isAttacker) {
+        send({ type: 'attack', cardId });
+      } else if (state.isDefender) {
+        const canTransfer = state.settings.mode === 'perevodnoy' && state.table.length > 0 && !state.table.some(p => p.defend);
+        if (canTransfer) {
+          send({ type: 'transfer', cardId });
+        } else {
+          send({ type: 'defend', cardId });
+        }
+      }
+    }
 
     connect();
   </script>

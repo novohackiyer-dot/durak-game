@@ -41,8 +41,7 @@ let roomSettings = {
   mode: 'podkidnoy', // 'podkidnoy' or 'perevodnoy'
   deckSize: 36,
   maxPlayers: 2,
-  stake: 100,
-  speed: 1
+  stake: 100
 };
 
 let players = [];
@@ -50,7 +49,7 @@ let deck = [];
 let trumpCard = null;
 let trumpSuit = null;
 let table = [];
-let status = 'waiting';
+let status = 'waiting'; // 'waiting', 'playing', 'finished'
 let attackerIdx = 0;
 let defenderIdx = 1;
 let winner = null;
@@ -69,7 +68,6 @@ function getActivePlayers() {
 
 function dealCards() {
   if (players.length === 0) return;
-  // Order: attacker, then clockwise, then defender last
   const drawOrder = [];
   let curr = attackerIdx;
   for (let i = 0; i < players.length; i++) {
@@ -77,7 +75,6 @@ function dealCards() {
     curr = nextIndex(curr);
   }
   
-  // Rearrange to put defender last in draw order
   const defPos = drawOrder.indexOf(defenderIdx);
   if (defPos !== -1) {
     drawOrder.splice(defPos, 1);
@@ -123,14 +120,10 @@ function broadcastTimer() {
 
 function handleTimeout() {
   stopTimer();
-  // If defender's turn to beat and hasn't, they take.
-  // If attacker's turn and hasn't attacked or decided to pass, auto-pass if something on table.
   const hasUnbeaten = table.some(item => !item.defend);
   if (hasUnbeaten) {
-    // Defender takes
     takeCards(defenderIdx);
   } else {
-    // Attacker passes
     finishTurn(false);
   }
 }
@@ -146,8 +139,6 @@ function initRound() {
   status = 'playing';
 
   players.forEach(p => p.hand = []);
-  
-  // First attacker is the one with smallest trump
   dealCards();
   
   let minTrumpRank = 15;
@@ -173,11 +164,21 @@ function checkFinish() {
   if (deck.length === 0 && active.length <= 1) {
     status = 'finished';
     stopTimer();
+    const pot = roomSettings.stake * 2;
     if (active.length === 1) {
-      durak = active[0].name;
-      winner = players.find(p => p.hand.length === 0)?.name || 'Победитель';
+      const winningPlayer = players.find(p => p.hand.length === 0);
+      const losingPlayer = active[0];
+      durak = losingPlayer ? losingPlayer.name : null;
+      winner = winningPlayer ? winningPlayer.name : 'Ничья';
+      if (winningPlayer) {
+        winningPlayer.coins += pot;
+      }
     } else {
       winner = 'Ничья';
+      // Return stakes on draw
+      players.forEach(p => {
+        p.coins += roomSettings.stake;
+      });
     }
   }
 }
@@ -222,6 +223,7 @@ function sendState() {
       .map((other, oIdx) => ({
         index: oIdx,
         name: other.name,
+        coins: other.coins,
         cardsCount: other.hand.length,
         isAttacker: oIdx === attackerIdx,
         isDefender: oIdx === defenderIdx
@@ -232,6 +234,7 @@ function sendState() {
       type: 'state',
       myIndex: idx,
       myName: p.name,
+      myCoins: p.coins,
       settings: roomSettings,
       trumpSuit,
       trumpCard,
@@ -245,6 +248,7 @@ function sendState() {
       isDefender: defenderIdx === idx,
       winner,
       durak,
+      pot: roomSettings.stake * 2,
       timeLeft
     }));
   });
@@ -274,6 +278,7 @@ wss.on('connection', (ws, req) => {
   const urlObj = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   const clientKey = urlObj.searchParams.get('uid') || `anon_${Date.now()}`;
   const clientName = urlObj.searchParams.get('name') || `Игрок ${players.length + 1}`;
+  const clientCoins = parseInt(urlObj.searchParams.get('coins') || '1000', 10);
 
   if (players.length >= roomSettings.maxPlayers) {
     ws.send(JSON.stringify({ type: 'error', message: 'Стол заполнен' }));
@@ -284,17 +289,13 @@ wss.on('connection', (ws, req) => {
   const player = {
     key: clientKey,
     name: clientName,
+    coins: isNaN(clientCoins) ? 1000 : clientCoins,
     ws,
     hand: []
   };
   players.push(player);
 
-  if (players.length === 2) {
-    initRound();
-  } else {
-    status = 'waiting';
-    sendState();
-  }
+  sendState();
 
   ws.on('close', () => {
     const idx = players.findIndex(p => p.ws === ws);
@@ -317,21 +318,76 @@ wss.on('connection', (ws, req) => {
 
     const pIdx = players.findIndex(p => p.ws === ws);
     if (pIdx === -1) return;
+    const player = players[pIdx];
+
+    if (msg.type === 'sync_coins' && typeof msg.coins === 'number') {
+      player.coins = msg.coins;
+    }
+
+    if (msg.type === 'set_settings') {
+      if (status === 'waiting') {
+        if (msg.mode === 'podkidnoy' || msg.mode === 'perevodnoy') roomSettings.mode = msg.mode;
+        if ([50, 100, 250, 500].includes(Number(msg.stake))) roomSettings.stake = Number(msg.stake);
+        sendState();
+      }
+    }
+
+    if (msg.type === 'start_match') {
+      if (status !== 'waiting') return;
+      if (players.length < 2) {
+        ws.send(JSON.stringify({ type: 'error', message: 'Ожидание второго игрока...' }));
+        return;
+      }
+      const stake = roomSettings.stake;
+      for (const p of players) {
+        if (p.coins < stake) {
+          players.forEach(pl => {
+            if (pl.ws && pl.ws.readyState === WebSocket.OPEN) {
+              pl.ws.send(JSON.stringify({
+                type: 'error',
+                message: `У игрока ${p.name} недостаточно монет (${p.coins}) для ставки ${stake}!`
+              }));
+            }
+          });
+          return;
+        }
+      }
+
+      // Deduct stake from players and start round
+      players.forEach(p => {
+        p.coins -= stake;
+      });
+      initRound();
+    }
+
+    if (msg.type === 'refill_coins') {
+      if (player.coins < 50) {
+        player.coins = 1000;
+        sendState();
+      }
+    }
+
+    if (msg.type === 'to_lobby') {
+      stopTimer();
+      status = 'waiting';
+      table = [];
+      winner = null;
+      durak = null;
+      players.forEach(p => p.hand = []);
+      sendState();
+    }
 
     if (msg.type === 'attack') {
       if (status !== 'playing') return;
-      // Anyone except defender can throw in if table not empty
-      // But only attacker can start the turn
       const isAttacker = pIdx === attackerIdx;
       const isDefender = pIdx === defenderIdx;
       
       if (isDefender) return;
       if (table.length === 0 && !isAttacker) return;
 
-      const p = players[pIdx];
-      const cardIdx = p.hand.findIndex(c => c.id === msg.cardId);
+      const cardIdx = player.hand.findIndex(c => c.id === msg.cardId);
       if (cardIdx === -1) return;
-      const card = p.hand[cardIdx];
+      const card = player.hand[cardIdx];
 
       const defender = players[defenderIdx];
       if (table.length >= 6 || table.length >= defender.hand.length) return;
@@ -345,7 +401,7 @@ wss.on('connection', (ws, req) => {
         if (!ranksOnTable.has(card.rank)) return;
       }
 
-      p.hand.splice(cardIdx, 1);
+      player.hand.splice(cardIdx, 1);
       table.push({ attack: card, defend: null });
       startTimer();
       sendState();
@@ -356,13 +412,12 @@ wss.on('connection', (ws, req) => {
       const pairIdx = table.findIndex(item => !item.defend);
       if (pairIdx === -1) return;
 
-      const p = players[pIdx];
-      const cardIdx = p.hand.findIndex(c => c.id === msg.cardId);
+      const cardIdx = player.hand.findIndex(c => c.id === msg.cardId);
       if (cardIdx === -1) return;
-      const card = p.hand[cardIdx];
+      const card = player.hand[cardIdx];
 
       if (canBeat(table[pairIdx].attack, card, trumpSuit)) {
-        p.hand.splice(cardIdx, 1);
+        player.hand.splice(cardIdx, 1);
         table[pairIdx].defend = card;
         startTimer();
         sendState();
@@ -371,21 +426,19 @@ wss.on('connection', (ws, req) => {
 
     if (msg.type === 'transfer' && roomSettings.mode === 'perevodnoy') {
       if (status !== 'playing' || pIdx !== defenderIdx) return;
-      if (table.some(item => item.defend)) return; // Already started defending
+      if (table.some(item => item.defend)) return;
       
-      const p = players[pIdx];
-      const cardIdx = p.hand.findIndex(c => c.id === msg.cardId);
+      const cardIdx = player.hand.findIndex(c => c.id === msg.cardId);
       if (cardIdx === -1) return;
-      const card = p.hand[cardIdx];
+      const card = player.hand[cardIdx];
 
-      // Check rank matches table
       if (table.length > 0 && card.rank !== table[0].attack.rank) return;
 
       const nextDefIdx = nextIndex(defenderIdx);
       const nextDef = players[nextDefIdx];
       if (nextDef.hand.length < table.length + 1) return;
 
-      p.hand.splice(cardIdx, 1);
+      player.hand.splice(cardIdx, 1);
       table.push({ attack: card, defend: null });
       
       attackerIdx = defenderIdx;
@@ -399,8 +452,6 @@ wss.on('connection', (ws, req) => {
       if (table.length === 0) return;
       const allBeaten = table.every(item => item.defend);
       if (!allBeaten) return;
-      
-      // In 2 player game, only attacker can pass.
       if (pIdx !== attackerIdx) return;
 
       finishTurn(false);
@@ -413,24 +464,22 @@ wss.on('connection', (ws, req) => {
     }
 
     if (msg.type === 'restart') {
-      players.forEach(p => p.hand = []);
-      table = [];
-      status = 'waiting';
-      winner = null;
-      durak = null;
-      if (players.length >= 2) initRound();
-      else sendState();
-    }
-
-    if (msg.type === 'set_settings') {
-      if (msg.mode === 'podkidnoy' || msg.mode === 'perevodnoy') roomSettings.mode = msg.mode;
-      if ([24, 36, 52].includes(Number(msg.deckSize))) roomSettings.deckSize = Number(msg.deckSize);
-      sendState();
+      // Restart game with current settings if both players have enough coins for stake
+      const stake = roomSettings.stake;
+      for (const p of players) {
+        if (p.coins < stake) {
+          ws.send(JSON.stringify({ type: 'error', message: `Недостаточно монет (${p.coins}) для ставки ${stake}!` }));
+          return;
+        }
+      }
+      players.forEach(p => {
+        p.coins -= stake;
+      });
+      initRound();
     }
 
     if (msg.type === 'reaction') {
-      const sender = players[pIdx];
-      const payload = JSON.stringify({ type: 'reaction', fromName: sender.name, emoji: msg.emoji });
+      const payload = JSON.stringify({ type: 'reaction', fromName: player.name, emoji: msg.emoji });
       players.forEach(p => {
         if (p.ws && p.ws.readyState === WebSocket.OPEN) p.ws.send(payload);
       });

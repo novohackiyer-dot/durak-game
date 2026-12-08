@@ -507,6 +507,10 @@
 
     function startMatch() {
       clearError();
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        showError('Нет соединения с сервером! Проверьте подключение.');
+        return;
+      }
       if (myCoins < currentStake) {
         showError(`Недостаточно монет для ставки ${currentStake}! Пополните баланс.`);
         return;
@@ -516,6 +520,10 @@
 
     function startMatchWithBot() {
       clearError();
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        showError('Нет соединения с сервером! Проверьте подключение.');
+        return;
+      }
       if (myCoins < currentStake) {
         showError(`Недостаточно монет для ставки ${currentStake}! Пополните баланс.`);
         return;

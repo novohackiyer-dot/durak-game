@@ -259,7 +259,58 @@
       position: absolute; top: 12px; left: 16px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2);
       padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 700; color: #ffdf6b;
     }
-  </style>
+  
+/* DURAK_SMOOTH_ANIMS */
+@keyframes cardDealIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -34px, 0) scale(0.84) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes cardTablePopIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes cardBitoSweep {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(120px, -90px, 0) scale(0.72) rotate(12deg);
+  }
+}
+
+.card-deal-anim {
+  animation: cardDealIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.card-table-anim {
+  animation: cardTablePopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.card-bito-out {
+  animation: cardBitoSweep 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+</style>
 </head>
 <body>
   <div id="app">
@@ -834,6 +885,69 @@
       });
     }
 
-  </script>
+  
+/* DURAK_SMOOTH_HOOKS */
+(function () {
+  if (window.__durakSmoothHooksInstalled) return;
+  window.__durakSmoothHooksInstalled = true;
+
+  function applyStaggerAnim(container, selector, animClass, stepMs) {
+    if (!container) return;
+    const nodes = Array.from(container.querySelectorAll(selector));
+    nodes.forEach((node, idx) => {
+      node.classList.remove("card-deal-anim", "card-table-anim", "card-bito-out");
+      void node.offsetWidth;
+      node.style.animationDelay = Math.min(idx * stepMs, 360) + "ms";
+      node.classList.add(animClass);
+    });
+  }
+
+  let prevTableCount = 0;
+  let bitoPlaying = false;
+
+  const origRender = typeof window.render === "function" ? window.render : null;
+  if (origRender) {
+    window.render = function (...args) {
+      const tableZone = document.getElementById("table-zone") || document.querySelector(".table-zone, .table");
+      const handZone = document.getElementById("hand-container") || document.querySelector(".hand-container, .hand");
+      const prevHandCount = handZone ? handZone.children.length : 0;
+
+      // Если стол был заполнен, а теперь стал пустым ("БИТО") — сначала проигрываем уход карт в отбой
+      if (!bitoPlaying && prevTableCount > 0 && tableZone) {
+        const currentTableCards = tableZone.querySelectorAll(".card");
+        if (currentTableCards.length > 0 && args[0] && Array.isArray(args[0].table) && args[0].table.length === 0) {
+          bitoPlaying = true;
+          currentTableCards.forEach((c, idx) => {
+            c.style.animationDelay = (idx * 35) + "ms";
+            c.classList.add("card-bito-out");
+          });
+          setTimeout(() => {
+            bitoPlaying = false;
+            prevTableCount = 0;
+            origRender.apply(this, args);
+          }, 290);
+          return;
+        }
+      }
+
+      const res = origRender.apply(this, args);
+
+      const newTableCards = tableZone ? tableZone.querySelectorAll(".card").length : 0;
+      if (newTableCards > prevTableCount) {
+        applyStaggerAnim(tableZone, ".card", "card-table-anim", 45);
+      }
+      prevTableCount = newTableCards;
+
+      const newHandCards = handZone ? handZone.querySelectorAll(".card").length : 0;
+      if (newHandCards > prevHandCount && newHandCards >= 3) {
+        applyStaggerAnim(handZone, ".card", "card-deal-anim", 55);
+      }
+
+      return res;
+    };
+  }
+})();
+
+</script>
 </body>
 </html>

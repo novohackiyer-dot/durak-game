@@ -801,20 +801,33 @@
           el.style.transition = "transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)";
           el.style.transform = "";
           el.style.zIndex = "";
-          setTimeout(() => { el.style.transition = ""; }, 200);
-
-          if (!cancelled && !moved) {
-            onCardClick(el.dataset.id);
-          } else if (shouldPlayBySwipe) {
-            onCardClick(el.dataset.id);
-          }
-
-          if (handContainer.dataset.pendingHandSignature && handContainer.dataset.pendingHandSignature !== handContainer.dataset.lastHandSignature) {
-            setTimeout(() => { if (typeof render === "function") render(); }, 50);
-          }
-        };
-
-        el.addEventListener("pointerup", (e) => finishDrag(e, false));
+          setTimeout(() => { const isPlay = !cancelled && (!moved || shouldPlayBySwipe);
+    if (isPlay) {
+      el.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease-out";
+      el.style.transform = "translate3d(calc(var(--fan-tx, 0px) + " + dx + "px), calc(var(--fan-ty, 0px) + " + dy + "px - 28px), 0) scale(0.96) rotate(0deg)";
+      el.style.opacity = "0.75";
+      onCardClick(el.dataset.id);
+      setTimeout(() => {
+        el.style.transition = "";
+        el.style.transform = "";
+        el.style.zIndex = "";
+        el.style.opacity = "";
+        if (handContainer.dataset.pendingHandSignature && handContainer.dataset.pendingHandSignature !== handContainer.dataset.lastHandSignature) {
+          if (typeof render === "function") render();
+        }
+      }, 240);
+    } else {
+      el.style.transition = "transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)";
+      el.style.transform = "";
+      setTimeout(() => {
+        el.style.transition = "";
+        el.style.zIndex = "";
+        if (handContainer.dataset.pendingHandSignature && handContainer.dataset.pendingHandSignature !== handContainer.dataset.lastHandSignature) {
+          if (typeof render === "function") render();
+        }
+      }, 320);
+    }
+  el.addEventListener("pointerup", (e) => finishDrag(e, false));
         el.addEventListener("pointercancel", (e) => finishDrag(e, true));
       });
     }

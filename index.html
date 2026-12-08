@@ -1,3 +1,12 @@
+<style id="hide-bottom-bar-in-game">
+  body.in-game .bottom-tab-bar,
+  body.in-game #bottom-tab-bar,
+  body.in-game #ref-nav-btn,
+  #game-screen.active ~ .bottom-tab-bar,
+  #game-screen.active ~ #bottom-tab-bar {
+    display: none !important;
+  }
+</style>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -969,6 +978,7 @@ function syncOptionsUI() {
       send({ type: 'set_settings', stake: selectedStake });
       send({ type: 'start_match' });
       enteredTable = true;
+  document.body.classList.add('in-game');
       document.getElementById('lobby-screen').classList.add('hidden');
       document.getElementById('game-screen').classList.add('active');
       render();
@@ -1041,7 +1051,8 @@ function syncOptionsUI() {
     document.getElementById('nav-bot').onclick = () => document.getElementById('btn-play-bot').click();
 
     document.getElementById('btn-to-lobby').onclick = () => {
-      enteredTable = false; transferModeSelected = false;
+      enteredTable = false;
+  document.body.classList.remove('in-game'); transferModeSelected = false;
       document.getElementById('game-screen').classList.remove('active');
       document.getElementById('lobby-screen').classList.remove('hidden');
     };

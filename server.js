@@ -682,6 +682,7 @@ wss.on('connection', (ws, req) => {
       currentRoom.table.push({ attack: card, defend: null });
       startTimer(currentRoom);
       sendState(currentRoom);
+    processBotTurn(currentRoom);
     }
 
     if (msg.type === 'defend') {
@@ -698,6 +699,7 @@ wss.on('connection', (ws, req) => {
         currentRoom.table[pairIdx].defend = card;
         startTimer(currentRoom);
         sendState(currentRoom);
+    processBotTurn(currentRoom);
       }
     }
 

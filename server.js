@@ -270,6 +270,7 @@ function sendState() {
       deckCount: deck.length,
       myHand: p.hand,
       others,
+      status,
       playersCount: players.length,
       table,
       isAttacker: attackerIdx === idx,

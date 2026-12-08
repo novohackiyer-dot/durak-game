@@ -811,7 +811,7 @@
             const oppTook = hadCardsOnTable && nowEmptyTable && !data.isDefender && (data.others?.[0]?.cardsCount || 0) > (state.others?.[0]?.cardsCount || 0);
             const bitoHappened = hadCardsOnTable && nowEmptyTable && !oppTook;
             state = data;
-if (data && (data.status === 'playing' || (Array.isArray(data.hand) && data.hand.length > 0))) {
+if (data && (data.status === 'playing' || Number(data.playersCount) >= 2 || (Array.isArray(data.myHand) && data.myHand.length > 0) || (Array.isArray(data.hand) && data.hand.length > 0))) {
   if (typeof enteredTable !== 'undefined') enteredTable = true;
   document.body.classList.add('in-game');
   const lobbyEl = document.getElementById('lobby-screen');

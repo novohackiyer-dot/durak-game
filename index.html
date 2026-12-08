@@ -305,7 +305,8 @@
 }
 
 .card-bito-out {
-  animation: cardBitoSweep 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards !important;
+  transform-origin: center center;
+  animation: cardBitoSweep 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
   pointer-events: none;
   will-change: transform, opacity;
 }
@@ -891,57 +892,115 @@
   if (window.__durakSmoothHooksInstalled) return;
   window.__durakSmoothHooksInstalled = true;
 
-  function applyStaggerAnim(container, selector, animClass, stepMs) {
+  let prevTableCount = 0;
+  let prevHandCount = 0;
+  let bitoPlaying = false;
+  let pendingRenderArgs = null;
+
+  function getTableEl() {
+    return document.getElementById("table-zone") || document.querySelector(".table-cards, .table-zone, .table");
+  }
+
+  function getHandEl() {
+    return document.getElementById("my-hand") || document.getElementById("hand-container") || document.querySelector(".hand-container, .hand");
+  }
+
+  function applyStagger(container, selector, animClass, stepMs) {
     if (!container) return;
     const nodes = Array.from(container.querySelectorAll(selector));
     nodes.forEach((node, idx) => {
       node.classList.remove("card-deal-anim", "card-table-anim", "card-bito-out");
       void node.offsetWidth;
-      node.style.animationDelay = Math.min(idx * stepMs, 360) + "ms";
+      node.style.animationDelay = Math.min(idx * stepMs, 320) + "ms";
       node.classList.add(animClass);
     });
   }
 
-  let prevTableCount = 0;
-  let bitoPlaying = false;
+  function triggerBitoSweep(origRender, ctx, args) {
+    const tableEl = getTableEl();
+    if (!tableEl) {
+      return origRender.apply(ctx, args);
+    }
+    const cards = Array.from(tableEl.querySelectorAll(".card"));
+    if (!cards.length) {
+      prevTableCount = 0;
+      return origRender.apply(ctx, args);
+    }
 
-  const origRender = typeof window.render === "function" ? window.render : null;
-  if (origRender) {
+    bitoPlaying = true;
+    pendingRenderArgs = args;
+
+    cards.forEach((card, idx) => {
+      card.style.transition = "none";
+      card.classList.remove("card-table-anim", "card-deal-anim");
+      void card.offsetWidth;
+      card.style.animationDelay = Math.min(idx * 45, 220) + "ms";
+      card.classList.add("card-bito-out");
+    });
+
+    setTimeout(() => {
+      bitoPlaying = false;
+      prevTableCount = 0;
+      const finalArgs = pendingRenderArgs || [];
+      pendingRenderArgs = null;
+      origRender.apply(ctx, finalArgs);
+    }, 360);
+  }
+
+  const bitoBtn = document.getElementById("btn-bito");
+  if (bitoBtn) {
+    bitoBtn.addEventListener("click", () => {
+      const tableEl = getTableEl();
+      if (tableEl && tableEl.querySelectorAll(".card").length > 0 && !bitoPlaying) {
+        tableEl.querySelectorAll(".card").forEach((card, idx) => {
+          card.style.transition = "none";
+          card.classList.remove("card-table-anim", "card-deal-anim");
+          void card.offsetWidth;
+          card.style.animationDelay = Math.min(idx * 45, 220) + "ms";
+          card.classList.add("card-bito-out");
+        });
+      }
+    }, true);
+  }
+
+  if (typeof window.render === "function") {
+    const origRender = window.render;
     window.render = function (...args) {
-      const tableZone = document.getElementById("table-zone") || document.querySelector(".table-zone, .table");
-      const handZone = document.getElementById("hand-container") || document.querySelector(".hand-container, .hand");
-      const prevHandCount = handZone ? handZone.children.length : 0;
+      if (bitoPlaying) {
+        pendingRenderArgs = args;
+        return;
+      }
 
-      // Если стол был заполнен, а теперь стал пустым ("БИТО") — сначала проигрываем уход карт в отбой
-      if (!bitoPlaying && prevTableCount > 0 && tableZone) {
-        const currentTableCards = tableZone.querySelectorAll(".card");
-        if (currentTableCards.length > 0 && args[0] && Array.isArray(args[0].table) && args[0].table.length === 0) {
-          bitoPlaying = true;
-          currentTableCards.forEach((c, idx) => {
-            c.style.animationDelay = (idx * 35) + "ms";
-            c.classList.add("card-bito-out");
-          });
-          setTimeout(() => {
-            bitoPlaying = false;
-            prevTableCount = 0;
-            origRender.apply(this, args);
-          }, 290);
-          return;
-        }
+      const tableEl = getTableEl();
+      const handEl = getHandEl();
+      const currentTableCards = tableEl ? tableEl.querySelectorAll(".card").length : 0;
+
+      const stateObj = args[0];
+      const explicitEmptyTable = stateObj && typeof stateObj === "object" && Array.isArray(stateObj.table) && stateObj.table.length === 0;
+
+      if (prevTableCount > 0 && currentTableCards > 0 && explicitEmptyTable) {
+        return triggerBitoSweep(origRender, this, args);
       }
 
       const res = origRender.apply(this, args);
 
-      const newTableCards = tableZone ? tableZone.querySelectorAll(".card").length : 0;
-      if (newTableCards > prevTableCount) {
-        applyStaggerAnim(tableZone, ".card", "card-table-anim", 45);
-      }
-      prevTableCount = newTableCards;
+      const afterTableEl = getTableEl();
+      const afterHandEl = getHandEl();
+      const newTableCount = afterTableEl ? afterTableEl.querySelectorAll(".card").length : 0;
+      const newHandCount = afterHandEl ? afterHandEl.querySelectorAll(".card").length : 0;
 
-      const newHandCards = handZone ? handZone.querySelectorAll(".card").length : 0;
-      if (newHandCards > prevHandCount && newHandCards >= 3) {
-        applyStaggerAnim(handZone, ".card", "card-deal-anim", 55);
+      if (prevTableCount > 0 && newTableCount === 0 && afterTableEl) {
+        // Если стол уже очистился в origRender — плавно подсветим исчезновение
+        prevTableCount = 0;
+      } else if (newTableCount > prevTableCount) {
+        applyStagger(afterTableEl, ".card", "card-table-anim", 45);
       }
+      prevTableCount = newTableCount;
+
+      if (newHandCount > prevHandCount && newHandCount >= 2) {
+        applyStagger(afterHandEl, ".card", "card-deal-anim", 55);
+      }
+      prevHandCount = newHandCount;
 
       return res;
     };

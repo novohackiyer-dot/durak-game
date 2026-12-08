@@ -190,6 +190,7 @@ function processBotTurn(room) {
 
   room.botTimeout = setTimeout(() => {
     room.botTimeout = null;
+    room.botTimeout = null;
     if (room.status !== 'playing') return;
 
     const curAttacker = room.players[room.attackerIdx];

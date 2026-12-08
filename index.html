@@ -170,7 +170,8 @@
       border: 1px solid #888; color: #000; font-weight: 900;
       display: flex; flex-direction: column; justify-content: space-between;
       padding: 3px; box-shadow: 0 3px 6px rgba(0,0,0,0.35);
-      flex-shrink: 0; cursor: pointer; transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
+      flex-shrink: 0; cursor: pointer; touch-action: none;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
       animation: dealCard 0.35s ease-out backwards; position: relative;
     }
     @keyframes dealCard {
@@ -648,12 +649,18 @@
       }
 
       // Hand
-      const handContainer = document.getElementById('my-hand');
-      handContainer.innerHTML = (state.myHand || []).map(c => createCardHtml(c, 'hand-card')).join('');
-      
-      document.querySelectorAll('.hand-card').forEach(el => {
-        el.onclick = () => onCardClick(el.dataset.id);
-      });
+      const handContainer = document.getElementById("my-hand");
+      const handCards = state.myHand || [];
+      const nextSignature = handCards.map(c => c.id || (c.suit + "_" + c.rank)).join("|");
+      if (window.__isCardDragging) {
+        handContainer.dataset.pendingHandSignature = nextSignature;
+      } else if (handContainer.dataset.lastHandSignature !== nextSignature) {
+        handContainer.dataset.lastHandSignature = nextSignature;
+        handContainer.innerHTML = handCards.map(c => createCardHtml(c, "hand-card")).join("");
+        attachHandCardDrag(handContainer);
+      } else {
+        attachHandCardDrag(handContainer);
+      }
 
       // Actions
       const btnBito = document.getElementById('btn-bito');
@@ -720,6 +727,72 @@
     document.getElementById('btn-restart-final').onclick = () => send({ type: 'restart' });
 
     connect();
+  
+    function attachHandCardDrag(handContainer) {
+      if (!handContainer) return;
+      handContainer.querySelectorAll(".hand-card").forEach(el => {
+        if (el.dataset.dragBound === "1") return;
+        el.dataset.dragBound = "1";
+
+        let startX = 0, startY = 0, dx = 0, dy = 0, moved = false, activePointerId = null;
+
+        el.addEventListener("pointerdown", (e) => {
+          if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+          activePointerId = e.pointerId;
+          startX = e.clientX;
+          startY = e.clientY;
+          dx = 0;
+          dy = 0;
+          moved = false;
+          window.__isCardDragging = true;
+          el.setPointerCapture(e.pointerId);
+          el.style.transition = "none";
+          el.style.zIndex = "100";
+        });
+
+        el.addEventListener("pointermove", (e) => {
+          if (activePointerId !== e.pointerId) return;
+          dx = e.clientX - startX;
+          dy = e.clientY - startY;
+          if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+          if (!moved) return;
+          el.style.transform = "translate3d(" + dx + "px, " + dy + "px, 0) scale(1.06)";
+        });
+
+        const finishDrag = (e, cancelled = false) => {
+          if (activePointerId !== e.pointerId) return;
+          activePointerId = null;
+          window.__isCardDragging = false;
+          if (el.hasPointerCapture && el.hasPointerCapture(e.pointerId)) {
+            el.releasePointerCapture(e.pointerId);
+          }
+
+          const tableZone = document.getElementById("table-zone");
+          const rect = tableZone ? tableZone.getBoundingClientRect() : null;
+          const overTable = rect && e.clientX >= rect.left - 24 && e.clientX <= rect.right + 24 && e.clientY >= rect.top - 24 && e.clientY <= rect.bottom + 24;
+          const shouldPlayBySwipe = !cancelled && moved && (dy < -75 || overTable);
+
+          el.style.transition = "transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1)";
+          el.style.transform = "";
+          el.style.zIndex = "";
+          setTimeout(() => { el.style.transition = ""; }, 200);
+
+          if (!cancelled && !moved) {
+            onCardClick(el.dataset.id);
+          } else if (shouldPlayBySwipe) {
+            onCardClick(el.dataset.id);
+          }
+
+          if (handContainer.dataset.pendingHandSignature && handContainer.dataset.pendingHandSignature !== handContainer.dataset.lastHandSignature) {
+            setTimeout(() => { if (typeof render === "function") render(); }, 50);
+          }
+        };
+
+        el.addEventListener("pointerup", (e) => finishDrag(e, false));
+        el.addEventListener("pointercancel", (e) => finishDrag(e, true));
+      });
+    }
+
   </script>
 </body>
 </html>

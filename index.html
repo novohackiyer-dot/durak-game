@@ -1,12 +1,3 @@
-<style id="hide-bottom-bar-in-game">
-  body.in-game .bottom-tab-bar,
-  body.in-game #bottom-tab-bar,
-  body.in-game #ref-nav-btn,
-  #game-screen.active ~ .bottom-tab-bar,
-  #game-screen.active ~ #bottom-tab-bar {
-    display: none !important;
-  }
-</style>
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -19,1539 +10,374 @@
     html, body {
       width: 100%; height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(circle at 50% 35%, #587c99 0%, #46657e 65%, #375166 100%);
+      background: #1a3c1a;
       color: #fff; overflow: hidden;
     }
-    @keyframes cardEnter {
-      0% { opacity: 0; transform: translateY(18px) scale(0.92); }
-      100% { opacity: 1; transform: translateY(var(--lift, 0px)) rotate(var(--rot, 0deg)) scale(1); }
-    }
-    .play-card {
-      --lift: 0px;
-      --rot: 0deg;
-      transform: translateY(var(--lift)) rotate(var(--rot));
-      transition: transform 0.32s cubic-bezier(0.2, 0.85, 0.25, 1), box-shadow 0.28s ease, opacity 0.28s ease;
-      will-change: transform, opacity;
-    }
-    .play-card.card-enter {
-      animation: cardEnter 0.34s cubic-bezier(0.2, 0.85, 0.25, 1) both;
-    }
-    .pair-slot .def-card {
-      --rot: 8deg;
-      position: absolute;
-      top: 10px;
-      left: 12px;
-    }
-    @keyframes dealToHand {
-      0% {
-        opacity: 0;
-        transform: translate3d(-55px, -36px, 0) scale(0.78) rotate(-14deg);
-      }
-      100% {
-        opacity: 1;
-        transform: translate3d(0, var(--lift, 0px), 0) scale(1) rotate(var(--rot, 0deg));
-      }
-    }
-    @keyframes flyToTable {
-      0% {
-        opacity: 0.7;
-        transform: translate3d(0, 56px, 0) scale(0.84) rotate(-6deg);
-      }
-      100% {
-        opacity: 1;
-        transform: translate3d(0, var(--lift, 0px), 0) scale(1) rotate(var(--rot, 0deg));
-      }
-    }
-    @keyframes flyDefend {
-      0% {
-        opacity: 0.75;
-        transform: translate3d(-16px, 44px, 0) scale(0.84) rotate(-4deg);
-      }
-      100% {
-        opacity: 1;
-        transform: translate3d(0, var(--lift, 0px), 0) scale(1) rotate(var(--rot, 8deg));
-      }
-    }
-    @keyframes collectToBito {
-      0% {
-        opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-      }
-      100% {
-        opacity: 0;
-        transform: translate3d(125px, -12px, 0) scale(0.62) rotate(18deg);
-      }
-    }
-    @keyframes collectToPlayer {
-      0% {
-        opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-      }
-      100% {
-        opacity: 0;
-        transform: translate3d(0, 115px, 0) scale(0.68) rotate(-8deg);
-      }
-    }
-    @keyframes collectToOpponent {
-      0% {
-        opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
-      }
-      100% {
-        opacity: 0;
-        transform: translate3d(0, -115px, 0) scale(0.68) rotate(8deg);
-      }
-    }
+    #app { width: 100%; height: 100%; position: relative; }
 
-    .hand-fan .play-card.card-enter {
-      animation: dealToHand 0.36s cubic-bezier(0.18, 0.89, 0.32, 1.08) both;
-    }
-    .board-pairs .play-card.card-enter {
-      animation: flyToTable 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-    .pair-slot .def-card.card-enter {
-      animation: flyDefend 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-    .board-pairs.sweep-bito .pair-slot {
-      animation: collectToBito 0.38s cubic-bezier(0.32, 0, 0.67, 1) forwards;
-    }
-    .board-pairs.sweep-take-me .pair-slot {
-      animation: collectToPlayer 0.38s cubic-bezier(0.32, 0, 0.67, 1) forwards;
-    }
-    .board-pairs.sweep-take-opp .pair-slot {
-      animation: collectToOpponent 0.38s cubic-bezier(0.32, 0, 0.67, 1) forwards;
-    }
-
-    .play-card.dragging {
-      position: fixed;
-      z-index: 999;
-      margin: 0 !important;
-      transition: none !important;
-      animation: none !important;
-      pointer-events: none;
-      box-shadow: 0 14px 28px rgba(0,0,0,0.48);
-    }
-    .play-card.returning {
-      transition: transform 0.26s cubic-bezier(0.2, 0.85, 0.25, 1) !important;
-    }
-    .table-zone.drop-ready {
-      background: rgba(255, 255, 255, 0.06);
-      border-radius: 18px;
-    }
-
-    .hand-fan .play-card {
-      width: 62px;
-      height: 90px;
-      margin-left: -18px;
-      font-size: 16px;
-      border-radius: 9px;
-    }
-    .hand-fan .play-card:first-child { margin-left: 0; }
-    .hand-fan .play-card:hover,
-    .hand-fan .play-card:active {
-      --lift: -14px;
-      z-index: 30;
-      box-shadow: 0 10px 22px rgba(0,0,0,0.42);
-    }
-    .action-btn, .btn-primary, .opt-btn, .tool-btn {
-      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, opacity 0.2s ease;
-      will-change: transform;
-    }
-    .action-btn:active, .opt-btn:active, .tool-btn:active {
-      transform: scale(0.96);
-    }
-    .turn-banner {
-      transition: background-color 0.25s ease, transform 0.25s ease;
-    }
-    .reaction-popup {
-      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    #splash-screen {
-      position: fixed; inset: 0; z-index: 9999; background: #f6f6f3;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      transition: opacity 0.4s ease, visibility 0.4s ease;
-    }
-    #splash-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-    #splash-screen img { width: 100%; height: 100%; object-fit: cover; }
-    .splash-loader {
-      position: absolute; bottom: 42px; background: rgba(24, 34, 48, 0.88);
-      color: #fff; padding: 8px 18px; border-radius: 999px;
-      font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px;
-    }
-    .spinner {
-      width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3);
-      border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    #app { width: 100%; height: 100%; display: flex; flex-direction: column; position: relative; }
+    /* LOBBY STYLE */
     #lobby-screen {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      background: #3d5d75;
-      overflow-y: auto;
+      position: absolute; inset: 0; z-index: 100;
+      background: radial-gradient(circle at 50% 35%, #2d5a2d 0%, #1a3c1a 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; text-align: center; padding: 20px;
     }
     #lobby-screen.hidden { display: none; }
+    .lobby-logo { font-size: 32px; font-weight: 900; font-style: italic; color: #ffdf6b; text-shadow: 0 4px 8px rgba(0,0,0,0.5); }
+    .lobby-info { font-size: 16px; opacity: 0.9; }
+    .btn-play {
+      background: #4cd964; color: #fff; border: none; padding: 16px 48px;
+      font-size: 20px; font-weight: 800; border-radius: 999px; cursor: pointer;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.3); transition: transform 0.1s;
+    }
+    .btn-play:active { transform: scale(0.95); }
 
-    .ref-header {
-      background: #f5f6f8;
-      color: #1c2833;
-      padding: 8px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid rgba(0,0,0,0.08);
-      gap: 8px;
-    }
-    .ref-profile {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-    .ref-avatar {
-      width: 44px;
-      height: 44px;
-      border-radius: 8px;
-      background: #cfd6dd;
-      color: #364754;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 18px;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .ref-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .ref-name-wrap { display: flex; flex-direction: column; min-width: 0; }
-    .ref-name {
-      font-size: 13px;
-      font-weight: 800;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .ref-sub {
-      font-size: 10px;
-      color: #5d6e7d;
-      font-weight: 600;
-    }
-    .ref-wallets {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      align-items: flex-end;
-    }
-    .ref-wallet-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 13px;
-      font-weight: 800;
-    }
-    .ref-plus {
-      width: 22px;
-      height: 22px;
-      border-radius: 5px;
-      border: 1.5px solid #d9534f;
-      background: #fff;
-      color: #d9534f;
-      font-size: 15px;
-      font-weight: 800;
-      line-height: 1;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .ref-quick-play {
-      padding: 18px 14px 16px;
-      border-bottom: 1px solid rgba(255,255,255,0.14);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      background: linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(0,0,0,0.08) 100%);
-    }
-    .ref-quick-play:active { background: rgba(255,255,255,0.08); }
-    .ref-play-icon {
-      font-size: 28px;
-      line-height: 1;
-      color: #f3f6f8;
-    }
-    .ref-play-title {
-      font-size: 22px;
-      font-style: italic;
-      font-weight: 800;
-      letter-spacing: 0.3px;
-      color: #f7fafc;
-    }
-    .ref-room-meta {
-      font-size: 11px;
-      color: rgba(255,255,255,0.8);
-    }
-
-    .ref-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      flex: 1;
-    }
-    .ref-tile {
-      border-right: 1px solid rgba(255,255,255,0.12);
-      border-bottom: 1px solid rgba(255,255,255,0.12);
-      padding: 14px 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      cursor: pointer;
-      position: relative;
-      background: transparent;
-      color: #f3f6f8;
-      border-top: none;
-      border-left: none;
-    }
-    .ref-tile:nth-child(2n) { border-right: none; }
-    .ref-tile:active { background: rgba(255,255,255,0.07); }
-    .ref-tile-icon { font-size: 22px; line-height: 1.1; }
-    .ref-tile-label {
-      font-size: 15px;
-      font-style: italic;
-      font-weight: 700;
-    }
-    .ref-badge {
-      position: absolute;
-      top: 8px;
-      right: 10px;
-      background: #e53935;
-      color: #fff;
-      font-size: 9px;
-      font-weight: 900;
-      padding: 2px 6px;
-      border-radius: 6px;
-      transform: rotate(8deg);
-    }
-
-    .ref-panel {
-      display: none;
-      margin: 10px 12px;
-      background: rgba(18, 28, 38, 0.72);
-      border: 1px solid rgba(255,255,255,0.18);
-      border-radius: 14px;
-      padding: 12px;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .ref-panel.open { display: flex; }
-
-    .ref-bottom-nav {
-      background: #f5f6f8;
-      color: #465766;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 6px 4px 8px;
-      border-top: 1px solid rgba(0,0,0,0.08);
-    }
-    .ref-nav-btn {
-      background: none;
-      border: none;
-      color: #546675;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      font-size: 10px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .ref-nav-btn.active { color: #1d2b36; }
-    .ref-nav-ico { font-size: 18px; line-height: 1; }
-
-    .stake-custom-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 6px;
-    }
-    .stake-custom-input {
-      flex: 1;
-      padding: 8px 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.28);
-      background: rgba(15, 24, 34, 0.65);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 800;
-      outline: none;
-    }
-    .stake-custom-input:focus {
-      border-color: #7ee094;
-    }
-    .stake-apply-btn {
-      padding: 8px 12px;
-      border-radius: 10px;
-      border: 1px solid rgba(255,255,255,0.25);
-      background: rgba(59, 153, 80, 0.85);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
+    /* GAME SCREEN STYLE */
     #game-screen {
-      flex: 1; display: none; flex-direction: column;
-      justify-content: space-between; position: relative; padding-top: 8px;
+      position: absolute; inset: 0; display: none; flex-direction: column;
+      background: radial-gradient(circle at 50% 50%, #2b5d2b 0%, #153015 100%);
     }
     #game-screen.active { display: flex; }
-    .opponents-row {
-      display: flex; justify-content: space-around; align-items: flex-start;
-      padding: 4px 10px; gap: 6px; min-height: 92px; flex-wrap: wrap;
+
+    /* TABLE LAYOUT */
+    .opponents-area { height: 100px; display: flex; justify-content: center; align-items: center; padding: 10px; }
+    .opp-box { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .opp-avatar {
+      width: 50px; height: 50px; border-radius: 12px; background: #222;
+      border: 3px solid #ccc; position: relative; display: flex; align-items: center; justify-content: center;
     }
-    .opp-box { display: flex; flex-direction: column; align-items: center; position: relative; min-width: 72px; }
-    .opp-status {
-      background: #fff; color: #1c2833; font-size: 10px; font-weight: 800;
-      padding: 2px 7px; border-radius: 8px; margin-bottom: 4px;
+    .opp-avatar.active { border-color: #4cd964; box-shadow: 0 0 10px #4cd964; }
+    .opp-cards-badge {
+      position: absolute; bottom: -8px; right: -8px; background: #ff3b30;
+      padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 800;
     }
-    .opp-card {
-      width: 52px; height: 52px; border-radius: 12px; background: #243647;
-      border: 3px solid #9fb3c4; display: flex; align-items: center;
-      justify-content: center; font-weight: 800; font-size: 14px;
+    .opp-name { font-size: 12px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+
+    .center-area { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; }
+    .table-cards {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;
+      max-width: 300px; padding: 20px;
     }
-    .opp-card.active-turn { border-color: #4cd964; box-shadow: 0 0 12px rgba(76,217,100,0.7); }
-    .opp-name {
-      margin-top: -9px; z-index: 2; background: rgba(18, 28, 38, 0.88);
-      padding: 1px 6px; border-radius: 6px; font-size: 10px; font-weight: 700;
-    }
-    .opp-cards-count {
-      margin-top: 2px; font-size: 10px; background: rgba(0,0,0,0.35);
-      padding: 1px 6px; border-radius: 999px;
-    }
-    .table-zone {
-      flex: 1; position: relative; display: flex;
-      align-items: center; justify-content: center; padding: 8px 54px;
-    }
-    .deck-area {
-      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
-      display: flex; align-items: center;
-    }
-    .trump-card-under {
-      width: 44px; height: 64px; background: #fff; border-radius: 7px;
-      border: 1px solid rgba(0,0,0,0.25); display: flex; align-items: center;
-      justify-content: center; font-size: 16px; font-weight: 900; color: #182026;
-      transform: translateX(-14px) rotate(-18deg);
+    .pair-slot { position: relative; width: 60px; height: 85px; }
+
+    /* DECK & TRUMP */
+    .deck-area { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .trump-card {
+      width: 45px; height: 65px; background: #fff; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900;
+      border: 1px solid #999; transform: rotate(90deg) translateX(-15px); color: #000;
     }
     .deck-stack {
-      width: 44px; height: 64px; border-radius: 7px;
-      background: repeating-linear-gradient(45deg, #c63b3b, #c63b3b 4px, #f4f4f0 4px, #f4f4f0 8px);
-      border: 2px solid #fff; display: flex; align-items: center; justify-content: center;
-      font-size: 16px; font-weight: 900; color: #fff; margin-left: -26px;
+      width: 45px; height: 65px; background: #c00; border: 2px solid #fff; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center; font-weight: 900;
+      box-shadow: 2px 2px 5px rgba(0,0,0,0.5); z-index: 2;
     }
-    .bito-area {
-      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-      width: 42px; height: 60px; border-radius: 7px;
-      border: 1.5px dashed rgba(255,255,255,0.35); display: flex;
-      align-items: center; justify-content: center; font-size: 10px;
-    }
-    .board-pairs {
-      display: flex; flex-wrap: wrap; justify-content: center;
-      gap: 10px; max-width: 260px;
-    }
-    .pair-slot { position: relative; width: 54px; height: 78px; }
-    .play-card {
-      width: 54px; height: 78px; background: #faf9f5; color: #182026;
-      border-radius: 7px; border: 1px solid rgba(0,0,0,0.28);
-      display: flex; flex-direction: column; justify-content: space-between;
-      padding: 4px 5px; font-weight: 900; font-size: 14px; line-height: 1; cursor: pointer;
-    }
-    .play-card.red { color: #d32f2f; }
-    .pair-slot .def-card { position: absolute; top: 10px; left: 12px; transform: rotate(8deg); }
-    .turn-banner {
-      position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
-      background: rgba(18, 28, 38, 0.75); padding: 4px 12px;
-      border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap;
-    }
-    .bottom-zone { display: flex; flex-direction: column; gap: 6px; }
-    .actions-bar {
-      display: flex; justify-content: center; gap: 10px;
-      min-height: 36px; padding: 0 12px;
-    }
-    .action-btn {
-      background: #ffffff; color: #182430; border: none; border-radius: 10px;
-      padding: 8px 16px; font-size: 13px; font-weight: 800; cursor: pointer;
-    }
-    .action-btn.take { background: #ffdf6b; }
-    .action-btn.transfer { background: #9be7ff; }
-    .hand-fan {
+
+    /* PLAYER AREA */
+    .player-area { padding-bottom: 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .hand-container {
       display: flex; justify-content: center; align-items: flex-end;
-      height: 92px; padding: 0 12px;
+      height: 100px; padding: 0 20px; max-width: 100%; overflow-x: auto;
     }
-    .hand-fan .play-card {
-      width: 62px; height: 90px; margin-left: -18px;
-      font-size: 16px; border-radius: 9px;
+    .hand-container::-webkit-scrollbar { display: none; }
+
+    /* CARD STYLE */
+    .play-card {
+      width: 60px; height: 85px; background: #fff; border-radius: 6px;
+      border: 1px solid #999; color: #000; font-weight: 900;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      flex-shrink: 0; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
     }
-    .hand-fan .play-card:first-child { margin-left: 0; }
-    .dock {
-      background: #f4f5f7; color: #1c2833; border-top-left-radius: 18px;
-      border-top-right-radius: 18px; padding: 6px 12px 10px; display: flex;
-      align-items: center; justify-content: space-between;
+    .play-card.red { color: #f30; }
+    .play-card:hover { transform: translateY(-10px); box-shadow: 0 5px 15px rgba(0,0,0,0.4); }
+    .play-card.defend-card { position: absolute; top: 10px; left: 12px; z-index: 5; transform: rotate(8deg); }
+    .play-card.playable { outline: 3px solid #4cd964; }
+
+    /* HUD */
+    .hud-bar {
+      width: 100%; display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 20px; background: rgba(0,0,0,0.3); border-top: 1px solid rgba(255,255,255,0.1);
     }
-    .dock-me { display: flex; align-items: center; gap: 8px; }
-    .dock-avatar {
-      width: 42px; height: 42px; border-radius: 10px; border: 2px solid #4cd964;
-      background: #243647; color: #fff; display: flex; align-items: center;
-      justify-content: center; font-weight: 800; overflow: hidden;
+    .player-info { display: flex; align-items: center; gap: 10px; }
+    .player-avatar { width: 40px; height: 40px; border-radius: 8px; background: #4cd964; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+    .timer { font-weight: 800; color: #ffcc00; font-size: 18px; }
+
+    .action-buttons { display: flex; gap: 10px; margin-bottom: 5px; }
+    .btn-action {
+      padding: 8px 16px; border-radius: 8px; border: none; font-weight: 800; cursor: pointer;
+      font-size: 14px; text-transform: uppercase; display: none;
     }
-    .dock-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .dock-name { font-size: 12px; font-weight: 800; }
-    .dock-coins { font-size: 11px; font-weight: 700; color: #526373; }
-    .dock-tools { display: flex; gap: 6px; }
-    .reaction-popup {
-      position: fixed;
-      top: 118px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(18, 28, 38, 0.9);
-      border: 1px solid rgba(255,255,255,0.22);
-      border-radius: 999px;
-      padding: 6px 14px;
-      font-size: 15px;
-      font-weight: 800;
-      z-index: 500;
-      display: none;
-      gap: 8px;
-      align-items: center;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    .btn-bito { background: #fff; color: #000; }
+    .btn-take { background: #ffdf6b; color: #000; }
+    .btn-transfer { background: #9be7ff; color: #000; }
+
+    /* REACTIONS */
+    .reactions-panel {
+      position: absolute; left: 10px; bottom: 80px; display: flex; flex-direction: column; gap: 5px;
     }
-    .reaction-popup.show { display: flex; }
-    .emoji-bar {
-      display: none;
-      justify-content: center;
-      gap: 8px;
-      padding: 4px 12px;
+    .btn-emoji {
+      width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.1);
+      border: none; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
-    .emoji-bar.open { display: flex; }
-    .emoji-chip {
-      background: rgba(255,255,255,0.92);
-      border: none;
-      border-radius: 10px;
-      padding: 5px 9px;
-      font-size: 16px;
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    .reaction-bubble {
+      position: absolute; background: rgba(255,255,255,0.9); color: #000;
+      padding: 4px 10px; border-radius: 15px; font-weight: 700; font-size: 14px;
+      animation: floatUp 2s forwards; pointer-events: none; z-index: 200;
     }
-    .tool-btn {
-      background: #e7ecef; border: 1px solid #cfd8df; border-radius: 10px;
-      padding: 6px 10px; font-size: 12px; font-weight: 800; color: #1c2833; cursor: pointer;
+    @keyframes floatUp {
+      0% { transform: translateY(0); opacity: 1; }
+      100% { transform: translateY(-50px); opacity: 0; }
+    }
+
+    /* OVERLAYS */
+    #overlay-result {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.85); z-index: 300;
+      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    }
+    .result-title { font-size: 32px; font-weight: 900; color: #ffdf6b; }
+    .result-durak { font-size: 18px; color: #ff3b30; font-weight: 700; }
+    .btn-lobby { background: #555; color: #fff; border: none; padding: 12px 30px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+
+    .status-banner {
+      position: absolute; top: 110px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.5); padding: 5px 15px; border-radius: 20px;
+      font-size: 12px; font-weight: 700; color: #fff; pointer-events: none;
     }
   </style>
-<style id="ref-creation-style">#ref-creation-screen{margin:8px;padding:14px 12px 16px;border-radius:18px;background:linear-gradient(180deg,#3c6588 0%,#274763 100%);color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.35);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.rc-title{text-align:center;font-size:20px;font-weight:800;font-style:italic;margin-bottom:10px}.rc-stake-top{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:800;font-style:italic;margin-bottom:8px}.rc-slider{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;background:rgba(15,28,41,.55);outline:none;margin:6px 0 4px}.rc-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:5px solid #2b4c68;box-shadow:0 2px 6px rgba(0,0,0,.45);cursor:pointer}.rc-scale-ticks{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:rgba(255,255,255,.85);margin-bottom:14px}.rc-sec-label{text-align:center;font-size:16px;font-weight:800;font-style:italic;margin:8px 0 6px}.rc-seg-row{display:flex;background:rgba(17,33,48,.48);border-radius:14px;padding:3px;gap:2px;margin-bottom:10px}.rc-seg-btn{position:relative;flex:1;border:none;border-radius:11px;padding:7px 4px;font-size:15px;font-weight:800;font-style:italic;background:transparent;color:#fff;cursor:pointer}.rc-seg-btn.active{background:#fff;color:#24435e;box-shadow:0 2px 6px rgba(0,0,0,.25)}.rc-check-badge{position:absolute;top:-5px;right:-3px;width:16px;height:16px;border-radius:50%;background:#d93829;color:#fff;font-size:10px;font-style:normal;font-weight:900;line-height:16px;text-align:center;display:none}.rc-seg-btn.active .rc-check-badge,.rc-mode-card.active .rc-check-badge{display:block}.rc-two-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}.rc-modes-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:14px}.rc-mode-card{position:relative;border:none;border-radius:12px;overflow:hidden;padding:0;background:rgba(255,255,255,.18);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:stretch;box-shadow:0 3px 8px rgba(0,0,0,.22)}.rc-mode-top{height:46px;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(255,255,255,.14)}.rc-mode-bottom{padding:5px 3px;font-size:10px;font-weight:800;text-align:center;background:rgba(19,37,54,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc-mode-card.active .rc-mode-top{background:#fff;color:#24435e}.rc-mode-card.active .rc-mode-bottom{background:#4e7699;color:#fff}.rc-footer-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}.rc-priv-label{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;font-style:italic;cursor:pointer}.rc-priv-box{width:24px;height:24px;border-radius:6px;background:rgba(17,33,48,.55);border:2px solid rgba(255,255,255,.45);display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff}.rc-priv-label.active .rc-priv-box{background:#fff;color:#d93829;border-color:#fff}.rc-create-btn{border:none;border-radius:14px;padding:10px 22px;background:rgba(17,33,48,.52);color:#fff;font-size:17px;font-weight:800;font-style:italic;cursor:pointer}</style>
-<style id="ref-table-style">#game-screen{background:linear-gradient(180deg,#3d688c 0%,#2b4d69 100%)!important;color:#fff;position:relative}#game-pot-badge{background:rgba(16,32,48,0.48)!important;border:1px solid rgba(255,255,255,0.22);border-radius:999px!important;font-weight:800!important;letter-spacing:0.3px;box-shadow:0 4px 12px rgba(0,0,0,0.22)}#opponents{gap:10px!important;padding-top:8px!important}#deck-area{filter:drop-shadow(0 6px 12px rgba(0,0,0,0.32))}#deck-stack{font-weight:900!important;text-shadow:0 2px 4px rgba(0,0,0,0.45)}#turn-banner{background:rgba(17,34,51,0.52)!important;border:1px solid rgba(255,255,255,0.2)!important;border-radius:14px!important;font-weight:800!important}#game-screen .dock{background:linear-gradient(180deg,#eef3f7 0%,#d7e2ec 100%)!important;color:#1b2e40!important;border-top-left-radius:18px!important;border-top-right-radius:18px!important;box-shadow:0 -6px 20px rgba(0,0,0,0.28)!important}#game-screen .dock-name{color:#182b3c!important;font-weight:800!important}#game-screen .dock-coins{color:#2d5373!important;font-weight:700!important}#game-screen .tool-btn{background:#2c5170!important;color:#fff!important;border:none!important;border-radius:12px!important;font-weight:800!important;box-shadow:0 3px 8px rgba(0,0,0,0.22)!important}</style>
-<style id="tab-bar-style">#ref-creation-screen{display:none!important;position:fixed;left:0;right:0;top:44px;bottom:56px;overflow-y:auto;z-index:40;margin:0!important;border-radius:0!important}#ref-creation-screen.rc-open{display:block!important}#bottom-tab-bar{position:fixed;left:0;right:0;bottom:0;height:54px;background:#1b3247;border-top:1px solid rgba(255,255,255,0.14);display:flex;z-index:50;box-shadow:0 -4px 16px rgba(0,0,0,0.35)}.rc-tab-btn{flex:1;border:none;background:transparent;color:rgba(255,255,255,0.72);font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}.rc-tab-btn.active{background:#ffffff;color:#1f3b54}</style>
-<style id="ref-modal-style">#ref-nav-btn{border:none;outline:none;cursor:pointer;display:flex;align-items:center;justify-content:center;white-space:nowrap;flex:1 1 0;min-width:0;padding:0 6px;margin:0}#ref-modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:9999;align-items:center;justify-content:center;padding:16px}#ref-modal-backdrop.open{display:flex}#ref-modal-card{width:100%;max-width:360px;background:#1b3247;color:#fff;border:1px solid rgba(255,255,255,0.22);border-radius:16px;padding:16px}#ref-modal-link{background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.16);border-radius:10px;padding:10px;font-size:12px;word-break:break-all;margin:10px 0;color:#93c5fd}.ref-modal-actions{display:flex;gap:8px;margin-top:10px}.ref-modal-actions button{flex:1;border:none;border-radius:10px;padding:10px;font-weight:800;font-size:12px;cursor:pointer}#ref-copy-btn{background:#3b82f6;color:#fff}#ref-close-btn{background:rgba(255,255,255,0.14);color:#fff}</style>
+</head>
 <body>
-  <div id="splash-screen">
-    <img src="splash.webp" alt="DURAK Card Game" onerror="this.style.display='none'" />
-    <div class="splash-loader">
-      <div class="spinner"></div>
-      <span id="splash-text">Загрузка...</span>
-    </div>
-  </div>
   <div id="app">
+    <!-- LOBBY -->
     <div id="lobby-screen">
-      <div class="ref-header">
-        <div class="ref-profile">
-          <div class="ref-avatar" id="lobby-avatar">И</div>
-          <div class="ref-name-wrap">
-            <div class="ref-name" id="lobby-username">Игрок</div>
-            <div class="ref-sub" id="ws-badge">Подключение...</div>
-          </div>
-        </div>
-        <div class="ref-wallets">
-          <div class="ref-wallet-row">
-            <span id="coins-val">25</span>
-            <span>🪙</span>
-            <button class="ref-plus" id="btn-add-coins" title="Бонус монет">+</button>
-          </div>
-          <div class="ref-wallet-row">
-            <span id="gems-val">3 830</span>
-            <span>💎</span>
-            <button class="ref-plus" id="btn-add-gems" title="Бонус кристаллов">+</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="ref-quick-play" id="btn-play">
-        <div class="ref-play-icon">▷</div>
-        <div class="ref-play-title">Быстрая игра</div>
-        <div class="ref-room-meta" id="lobby-room-info">Игроков за столом: 1/2 · Подкидной · 36 карт</div>
-      </div>
-
-      <div class="ref-panel" id="panel-settings">
-                <div class="opt-group">
-          <div class="opt-label">Ставка за партию (сколько вы — столько же соперник)</div>
-          <div class="opt-row" id="stake-opts">
-            <button class="opt-btn active" data-stake="25">25 🪙</button>
-            <button class="opt-btn" data-stake="50">50 🪙</button>
-            <button class="opt-btn" data-stake="100">100 🪙</button>
-            <button class="opt-btn" data-stake="250">250 🪙</button>
-          </div>
-                    <div class="stake-custom-row">
-            <input type="number" id="custom-stake-input" class="stake-custom-input" min="5" max="10000" step="5" value="25" placeholder="Своя ставка..." />
-            <button type="button" class="stake-apply-btn" id="btn-apply-stake">Задать</button>
-          </div>
-          <div id="stake-summary" style="font-size:11px;opacity:0.9;margin-top:4px;">
-            Ваша ставка: 25 🪙 · Соперник: 25 🪙 · Банк: 50 🪙
-          </div>
-        </div>
-        <div class="opt-group">
-          <div class="opt-label">Режим игры</div>
-          <div class="opt-row" id="mode-opts">
-            <button class="opt-btn active" data-mode="throw">Подкидной</button>
-            <button class="opt-btn" data-mode="pass">Переводной</button>
-          </div>
-        </div>
-        <div class="opt-group">
-          <div class="opt-label">Колода</div>
-          <div class="opt-row" id="deck-opts">
-            <button class="opt-btn" data-deck="24">24</button>
-            <button class="opt-btn active" data-deck="36">36</button>
-            <button class="opt-btn" data-deck="52">52</button>
-          </div>
-        </div>
-        <div class="opt-group">
-          <div class="opt-label">Игроков за столом</div>
-          <div class="opt-row" id="players-opts">
-            <button class="opt-btn active" data-players="2">2</button>
-            <button class="opt-btn" data-players="3">3</button>
-            <button class="opt-btn" data-players="4">4</button>
-        <button class="opt-btn" data-players="5">5</button>
-            <button class="opt-btn" data-players="6">6</button>
-          </div>
-        
-  <div class="opt-group" id="pro-range-wrap">
-    <div class="opt-label">Шкала ставки: <span id="pro-range-val">100</span></div>
-    <input id="pro-stake-slider" type="range" min="0" max="5" step="1" value="0" style="width:100%;accent-color:#4cd964;cursor:pointer;margin:4px 0;">
-    <div style="display:flex;justify-content:space-between;font-size:10px;opacity:0.75;">
-      <span>100</span><span>1K</span><span>10K</span><span>100K</span><span>1M</span><span>10M</span>
-    </div>
-  </div>
-  <div class="opt-group" id="pro-extra-wrap">
-    <div class="opt-label">Скорость и режимы</div>
-    <div class="opt-row" id="pro-speed-row" style="margin-bottom:6px;">
-      <button type="button" class="opt-btn active" data-pro-speed="1">Обычно (1x)</button>
-      <button type="button" class="opt-btn" data-pro-speed="2">Быстро (2x)</button>
-    </div>
-    <div class="opt-row" id="pro-modes-row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px;">
-      <button type="button" class="opt-btn active" data-pro-mode="подкидной">Подкидной</button>
-      <button type="button" class="opt-btn" data-pro-mode="переводной">Переводной</button>
-      <button type="button" class="opt-btn" data-pro-mode="соседи">Соседи</button>
-      <button type="button" class="opt-btn" data-pro-mode="все">Все</button>
-      <button type="button" class="opt-btn" data-pro-mode="с шулерами">С шулерами</button>
-      <button type="button" class="opt-btn" data-pro-mode="честная игра">Честная игра</button>
-      <button type="button" class="opt-btn" data-pro-mode="классика">Классика</button>
-      <button type="button" class="opt-btn" data-pro-mode="ничья">Ничья</button>
-    </div>
-    <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer;padding-top:4px;">
-      <input type="checkbox" id="pro-private-toggle" style="accent-color:#4cd964;width:15px;height:15px;">
-      <span>Приватная игра</span>
-    </label>
-  </div>
-</div>
-      </div>
-
-      <div class="ref-panel" id="panel-info">
-        <div id="panel-info-text" style="font-size:12px;line-height:1.45;"></div>
-      </div>
-
-      <div class="ref-grid">
-        
-        <button class="ref-tile" id="tile-rules">
-          <div class="ref-tile-icon">❓</div>
-          <div class="ref-tile-label">Правила</div>
-        </button>
-        <button class="ref-tile" id="tile-settings">
-          <div class="ref-tile-icon">⚙️</div>
-          <div class="ref-tile-label">Настройки стола</div>
-        </button>
-        <button class="ref-tile" id="tile-restart">
-          <div class="ref-tile-icon">🔄</div>
-          <div class="ref-tile-label">Новая раздача</div>
-        </button>
-        <button class="ref-tile" id="tile-reactions">
-          <span class="ref-badge">NEW!</span>
-          <div class="ref-tile-icon">😄</div>
-          <div class="ref-tile-label">Реакции</div>
-        </button>
-        <button class="ref-tile" id="tile-share">
-          <div class="ref-tile-icon">🔗</div>
-          <div class="ref-tile-label">Поделиться</div>
-        </button>
-      </div>
-
-      <div class="ref-bottom-nav">
-        <button class="ref-nav-btn active" id="nav-menu">
-          <span class="ref-nav-ico">♣</span>
-          <span>Меню</span>
-        </button>
-        <button class="ref-nav-btn" id="nav-quick">
-          <span class="ref-nav-ico">▷</span>
-          <span>За стол</span>
-        </button>
-        
-        <button class="ref-nav-btn" id="nav-cfg">
-          <span class="ref-nav-ico">⚙️</span>
-          <span>Правила</span>
-        </button>
-      </div>
+      <div class="lobby-logo">ДУРАК ОНЛАЙН</div>
+      <div class="lobby-info" id="lobby-status">Ожидание подключения...</div>
+      <button class="btn-play" id="btn-start" style="display:none">ИГРАТЬ</button>
+      <div id="settings-preview">Режим: Подкидной · 36 карт</div>
     </div>
 
+    <!-- GAME -->
     <div id="game-screen">
-<div id="game-pot-badge" style="padding:6px 12px;margin:4px auto;border-radius:10px;background:rgba(20,30,42,0.85);color:#fff;font-size:12px;font-weight:700;text-align:center;">Ставка: — | Банк: 0</div>
-      <div class="opponents-row" id="opponents"></div>
-      <div class="table-zone">
-        <div class="turn-banner" id="turn-banner">Ожидание игроков...</div>
+      <div class="opponents-area">
+        <div id="opponents-container"></div>
+      </div>
+
+      <div class="center-area">
+        <div class="status-banner" id="status-text">Ожидание хода...</div>
+        <div class="table-cards" id="table-zone"></div>
+        
         <div class="deck-area">
-          <div class="trump-card-under" id="trump-under">♥</div>
-          <div class="deck-stack" id="deck-count">18</div>
+          <div class="trump-card" id="trump-display"></div>
+          <div class="deck-stack" id="deck-count">0</div>
         </div>
-        <div class="board-pairs" id="table"></div>
-        <div class="bito-area" id="bito-area">Бито</div>
       </div>
-      <div class="bottom-zone">
-        <div class="reaction-popup" id="reaction-popup"></div>
-      <div class="emoji-bar" id="emoji-bar">
-        <button class="emoji-chip" data-emoji="😂">😂</button>
-        <button class="emoji-chip" data-emoji="🔥">🔥</button>
-        <button class="emoji-chip" data-emoji="😎">😎</button>
-        <button class="emoji-chip" data-emoji="😡">😡</button>
-        <button class="emoji-chip" data-emoji="👏">👏</button>
-        <button class="emoji-chip" data-emoji="🃏">🃏</button>
-      </div>
-      <div class="actions-bar" id="actions"></div>
-        <div class="hand-fan" id="hand"></div>
-        <div class="dock">
-          <div class="dock-me">
-            <div class="dock-avatar" id="dock-avatar">И</div>
-            <div>
-              <div class="dock-name" id="dock-name">Игрок</div>
-              <div class="dock-coins" id="dock-mode-label">Подкидной · 36 карт</div>
-            </div>
-          </div>
-          <div class="dock-tools">
-            <button class="tool-btn" id="btn-restart-table">Рестарт</button>
-            <button class="tool-btn" id="btn-to-lobby">Лобби</button>
-          </div>
+
+      <div class="player-area">
+        <div class="action-buttons">
+          <button class="btn-action btn-bito" id="btn-bito">БИТО</button>
+          <button class="btn-action btn-take" id="btn-take">ВЗЯТЬ</button>
+          <button class="btn-action btn-transfer" id="btn-transfer">ПЕРЕВЕСТИ</button>
         </div>
+        <div class="hand-container" id="my-hand"></div>
+      </div>
+
+      <div class="hud-bar">
+        <div class="player-info">
+          <div class="player-avatar" id="my-avatar">Я</div>
+          <div class="player-name" id="my-name">Игрок</div>
+        </div>
+        <div class="timer" id="game-timer">30</div>
+        <div class="dock-tools">
+          <button class="btn-emoji" id="btn-restart" title="Рестарт">🔄</button>
+        </div>
+      </div>
+
+      <div class="reactions-panel">
+        <button class="btn-emoji" onclick="sendReaction('😂')">😂</button>
+        <button class="btn-emoji" onclick="sendReaction('🔥')">🔥</button>
+        <button class="btn-emoji" onclick="sendReaction('😡')">😡</button>
+        <button class="btn-emoji" onclick="sendReaction('😎')">😎</button>
       </div>
     </div>
+
+    <!-- RESULT OVERLAY -->
+    <div id="overlay-result">
+      <div class="result-title" id="result-winner">НИЧЬЯ</div>
+      <div class="result-durak" id="result-durak-name"></div>
+      <button class="btn-play" id="btn-restart-final">РЕСТАРТ</button>
+      <button class="btn-lobby" id="btn-to-lobby">В ЛОББИ</button>
+    </div>
   </div>
+
   <script>
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
-    function hideSplash() {
-      const splash = document.getElementById('splash-screen');
-      if (splash) splash.classList.add('hidden');
-    }
-    setTimeout(hideSplash, 1800);
-
-    const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
-    const displayName = tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : 'Игрок';
-    document.getElementById('lobby-username').textContent = displayName;
-    document.getElementById('dock-name').textContent = displayName;
-    const initial = displayName.charAt(0).toUpperCase() || 'И';
-    if (tgUser && tgUser.photo_url) {
-      document.getElementById('lobby-avatar').innerHTML = `<img src="${tgUser.photo_url}" alt="" />`;
-      document.getElementById('dock-avatar').innerHTML = `<img src="${tgUser.photo_url}" alt="" />`;
-    } else {
-      document.getElementById('lobby-avatar').textContent = initial;
-      document.getElementById('dock-avatar').textContent = initial;
-    }
+    if (tg) { tg.ready(); tg.expand(); }
 
     const SUITS = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' };
-    const RANKS = { 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'В', 12: 'Д', 13: 'К', 14: 'Т' };
-    const savedUid = localStorage.getItem('durak_uid') || ('u_' + Math.random().toString(36).slice(2, 10));
-    localStorage.setItem('durak_uid', savedUid);
-    const uid = (tgUser && tgUser.id) ? String(tgUser.id) : savedUid;
-    const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${wsProtocol}//${location.host}/?uid=${encodeURIComponent(uid)}&name=${encodeURIComponent(displayName)}`;
+    const RANKS = { 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'В', 12: 'Д', 13: 'К', 14: 'Т' };
 
-    let ws = null, state = null, enteredTable = false, transferModeSelected = false;
-    function hapticTap(style = 'light') {
-      try {
-        if (tg && tg.HapticFeedback) {
-          tg.HapticFeedback.impactOccurred(style);
+    const uid = tg?.initDataUnsafe?.user?.id || 'u_' + Math.random().toString(36).slice(2, 10);
+    const displayName = tg?.initDataUnsafe?.user?.first_name || 'Игрок';
+    document.getElementById('my-name').textContent = displayName;
+    document.getElementById('my-avatar').textContent = displayName.charAt(0);
+
+    const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${wsProtocol}//${location.host}/?uid=${uid}&name=${encodeURIComponent(displayName)}`;
+    let ws = null, state = null;
+
+    function connect() {
+      ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        document.getElementById('lobby-status').textContent = 'Подключено. Ожидание 2-го игрока...';
+        document.getElementById('btn-start').style.display = 'block';
+      };
+      ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'state') {
+          state = msg;
+          render();
+        } else if (msg.type === 'timer') {
+          updateTimer(msg.timeLeft, msg.attackerIdx, msg.defenderIdx);
+        } else if (msg.type === 'reaction') {
+          showReaction(msg.fromName, msg.emoji);
         }
-      } catch (e) {}
+      };
+      ws.onclose = () => setTimeout(connect, 2000);
     }
 
     function send(obj) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); }
 
-    function connectWs() {
-      ws = new WebSocket(wsUrl);
-      ws.onopen = () => {
-        document.getElementById('splash-text').textContent = 'Готово!';
-        document.getElementById('ws-badge').textContent = 'Онлайн';
-        setTimeout(hideSplash, 400);
-      };
-      ws.onclose = () => {
-        document.getElementById('ws-badge').textContent = 'Переподключение...';
-        setTimeout(connectWs, 1500);
-      };
-      ws.onmessage = (ev) => {
-        try {
-          const data = JSON.parse(ev.data);
-          if (data.type === 'state') {
-            const hadCardsOnTable = state && (state.table || []).length > 0;
-            const nowEmptyTable = (data.table || []).length === 0;
-            const oppTook = hadCardsOnTable && nowEmptyTable && !data.isDefender && (data.others?.[0]?.cardsCount || 0) > (state.others?.[0]?.cardsCount || 0);
-            const bitoHappened = hadCardsOnTable && nowEmptyTable && !oppTook;
-            state = data;
-if (data && (data.status === 'playing' || Number(data.playersCount) >= 2 || (Array.isArray(data.myHand) && data.myHand.length > 0) || (Array.isArray(data.hand) && data.hand.length > 0))) {
-  if (typeof enteredTable !== 'undefined') enteredTable = true;
-  document.body.classList.add('in-game');
-  const lobbyEl = document.getElementById('lobby-screen');
-  const gameEl = document.getElementById('game-screen');
-  if (lobbyEl) lobbyEl.classList.add('hidden');
-  if (gameEl) gameEl.classList.add('active');
-  const banner = document.getElementById('turn-banner');
-  if (banner && (Number(data.playersCount) >= 2 || (Array.isArray(data.myHand) && data.myHand.length > 0))) {
-    // Hide waiting banner style if playing / cards present
-  }
-}
-            if (Array.isArray(data.players)) {
-              const meObj = data.players.find((pl) => pl.uid === uid || pl.name === displayName);
-              if (meObj && typeof meObj.coins === 'number') { coins = meObj.coins; syncWallets(); }
-            }
-            syncOptionsUI();
-            if (oppTook) {
-              animateTableSweep('sweep-take-opp', render);
-            } else if (bitoHappened) {
-              animateTableSweep('sweep-bito', render);
-            } else {
-              render();
-            }
-          }
-          else if (data.type === 'reaction') { showReaction(data.fromName, data.emoji); }
-          else if (data.type === 'error') {
-  const banner = document.getElementById('turn-banner');
-  if (banner && String(data.message || '').includes('Ожидание второго игрока')) {
-    banner.textContent = data.message;
-  } else {
-    alert(data.message);
-  }
-}
-        } catch (e) {}
-      };
-    }
-    connectWs();
+    function render() {
+      const lobby = document.getElementById('lobby-screen');
+      const game = document.getElementById('game-screen');
+      const result = document.getElementById('overlay-result');
 
-    
-function getActiveStakeValue() {
-  if (typeof state !== "undefined" && state && state.settings && Number(state.settings.stake) > 0) {
-    return Number(state.settings.stake);
-  }
-  const activeBtn = document.querySelector("#stake-opts .opt-btn.active");
-  if (activeBtn && Number(activeBtn.dataset.stake) > 0) {
-    return Number(activeBtn.dataset.stake);
-  }
-  const customInp = document.getElementById("custom-stake-input");
-  if (customInp && Number(customInp.value) > 0) {
-    return Number(customInp.value);
-  }
-  return 25;
-}
-
-function updatePotAndStakeUI() {
-  const st = getActiveStakeValue();
-  const pt = (typeof state !== "undefined" && state && typeof state.pot === "number")
-    ? state.pot
-    : ((typeof currentPot === "number") ? currentPot : 0);
-
-  const potEl = document.getElementById("game-pot-badge");
-  if (potEl) {
-    potEl.textContent = "Ставка: " + st + " | Банк: " + pt;
-  }
-
-  const sumEl = document.getElementById("stake-summary");
-  if (sumEl) {
-    const oppStake = st;
-    const shownBank = pt > 0 ? pt : st * 2;
-    sumEl.textContent = "Ваша ставка: " + st + " • Соперник: " + oppStake + " • Банк: " + shownBank;
-  }
-}
-
-function syncOptionsUI() {
-  updatePotAndStakeUI();
-      if (!state || !state.settings) return;
-      const { mode, deckSize, maxPlayers } = state.settings;
-      document.querySelectorAll('#mode-opts .opt-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
-      document.querySelectorAll('#deck-opts .opt-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.deck) === deckSize));
-      document.querySelectorAll('#players-opts .opt-btn').forEach((b) => b.classList.toggle('active', Number(b.dataset.players) === maxPlayers));
-      const modeText = mode === 'pass' ? 'Переводной' : 'Подкидной';
-      document.getElementById('lobby-room-info').textContent = `Игроков за столом: ${state.playersCount || 1}/${maxPlayers} · ${modeText} · ${deckSize} карт`;
-      document.getElementById('dock-mode-label').textContent = `${modeText} · ${deckSize} карт`;
-    
-  updatePotAndStakeUI();
-}
-
-    document.querySelectorAll('#mode-opts .opt-btn').forEach((btn) => { btn.onclick = () => send({ type: 'set_settings', mode: btn.dataset.mode }); });
-    document.querySelectorAll('#deck-opts .opt-btn').forEach((btn) => { btn.onclick = () => send({ type: 'set_settings', deckSize: Number(btn.dataset.deck) }); });
-    document.querySelectorAll('#players-opts .opt-btn').forEach((btn) => { btn.onclick = () => send({ type: 'set_settings', maxPlayers: Number(btn.dataset.players) }); });
-
-    
-    let selectedStake = 25;
-    
-    const customStakeInput = document.getElementById('custom-stake-input');
-    const btnApplyStake = document.getElementById('btn-apply-stake');
-
-    function normalizeStakeValue(rawVal) {
-      const num = Number(rawVal);
-      if (!Number.isFinite(num)) return 25;
-      return Math.max(5, Math.min(10000, Math.round(num)));
-    }
-
-    function applyManualStake(showAlertIfPoor = true) {
-      if (!customStakeInput) return;
-      const st = normalizeStakeValue(customStakeInput.value);
-      customStakeInput.value = String(st);
-      if (showAlertIfPoor && coins < st) {
-        alert(`Недостаточно монет (${coins} 🪙) для ставки ${st} 🪙. Нажмите + у монет, чтобы пополнить.`);
-        return false;
+      if (state.status === 'playing') {
+        lobby.classList.add('hidden');
+        game.classList.add('active');
+        result.style.display = 'none';
+      } else if (state.status === 'finished') {
+        result.style.display = 'flex';
+        document.getElementById('result-winner').textContent = state.winner === 'Ничья' ? 'НИЧЬЯ' : 'ПОБЕДА: ' + state.winner;
+        document.getElementById('result-durak-name').textContent = state.durak ? 'Дурак: ' + state.durak : '';
+      } else {
+        lobby.classList.remove('hidden');
+        game.classList.remove('active');
       }
-      selectedStake = st;
-      send({ type: 'set_settings', stake: st });
-      updateStakeSummary();
-      return true;
-    }
 
-    if (customStakeInput) {
-      customStakeInput.addEventListener('input', () => {
-        const preview = normalizeStakeValue(customStakeInput.value || 5);
-        const sumEl = document.getElementById('stake-summary');
-        if (sumEl) {
-          sumEl.textContent = `Ваша ставка: ${preview} 🪙 · Соперник: ${preview} 🪙 · Банк: ${preview * 2} 🪙`;
-        }
+      // Opponents
+      const oppContainer = document.getElementById('opponents-container');
+      oppContainer.innerHTML = (state.others || []).map(o => `
+        <div class="opp-box">
+          <div class="opp-avatar ${o.isAttacker || o.isDefender ? 'active' : ''}">
+            ${o.name.charAt(0)}
+            <div class="opp-cards-badge">${o.cardsCount}</div>
+          </div>
+          <div class="opp-name">${o.name}</div>
+        </div>
+      `).join('');
+
+      // Status text
+      const statusText = document.getElementById('status-text');
+      if (state.isAttacker) statusText.textContent = 'ВАШ ХОД (АТАКА)';
+      else if (state.isDefender) statusText.textContent = 'ВАШ ХОД (ЗАЩИТА)';
+      else statusText.textContent = 'ОЖИДАНИЕ ХОДА...';
+
+      // Table
+      const tableZone = document.getElementById('table-zone');
+      tableZone.innerHTML = (state.table || []).map(pair => `
+        <div class="pair-slot">
+          ${createCardHtml(pair.attack)}
+          ${pair.defend ? createCardHtml(pair.defend, 'defend-card') : ''}
+        </div>
+      `).join('');
+
+      // Deck & Trump
+      document.getElementById('deck-count').textContent = state.deckCount;
+      const trumpDisplay = document.getElementById('trump-display');
+      if (state.trumpCard) {
+        const isRed = state.trumpCard.suit === 'hearts' || state.trumpCard.suit === 'diamonds';
+        trumpDisplay.className = `trump-card ${isRed ? 'red' : ''}`;
+        trumpDisplay.textContent = RANKS[state.trumpCard.rank] + SUITS[state.trumpCard.suit];
+      }
+
+      // Hand
+      const handContainer = document.getElementById('my-hand');
+      handContainer.innerHTML = (state.myHand || []).map(c => createCardHtml(c, 'hand-card')).join('');
+      
+      // Click listeners for cards in hand
+      document.querySelectorAll('.hand-card').forEach(el => {
+        el.onclick = () => onCardClick(el.dataset.id);
       });
-      customStakeInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          applyManualStake(true);
-        }
-      });
+
+      // Actions
+      const btnBito = document.getElementById('btn-bito');
+      const btnTake = document.getElementById('btn-take');
+      const btnTransfer = document.getElementById('btn-transfer');
+
+      btnBito.style.display = (state.isAttacker && state.table.length > 0 && state.table.every(p => p.defend)) ? 'block' : 'none';
+      btnTake.style.display = (state.isDefender && state.table.length > 0) ? 'block' : 'none';
+      
+      const canTransfer = state.isDefender && state.settings.mode === 'perevodnoy' && state.table.length > 0 && !state.table.some(p => p.defend);
+      btnTransfer.style.display = canTransfer ? 'block' : 'none';
     }
 
-    if (btnApplyStake) {
-      btnApplyStake.onclick = () => applyManualStake(true);
+    function createCardHtml(c, extraClass = '') {
+      const isRed = c.suit === 'hearts' || c.suit === 'diamonds';
+      const rankText = RANKS[c.rank];
+      const suitChar = SUITS[c.suit];
+      return `
+        <div class="play-card ${isRed ? 'red' : ''} ${extraClass}" data-id="${c.id}">
+          <div>${rankText}${suitChar}</div>
+          <div style="font-size:24px; align-self:center">${suitChar}</div>
+          <div style="align-self:flex-end; transform:rotate(180deg)">${rankText}${suitChar}</div>
+        </div>
+      `;
     }
 
-    function updateStakeSummary() {
-      const stake = (state && state.settings && state.settings.stake) ? Number(state.settings.stake) : selectedStake;
-      selectedStake = stake;
-      if (customStakeInput && document.activeElement !== customStakeInput) customStakeInput.value = String(stake);
-      document.querySelectorAll('#stake-opts .opt-btn').forEach((b) => {
-        b.classList.toggle('active', Number(b.dataset.stake) === stake);
-      });
-      const potVal = (state && typeof state.pot === 'number' && state.pot > 0) ? state.pot : stake * 2;
-      const sumEl = document.getElementById('stake-summary');
-      if (sumEl) {
-        sumEl.textContent = `Ваша ставка: ${stake} 🪙 · Соперник: ${stake} 🪙 · Банк: ${potVal} 🪙`;
-      }
-      const metaEl = document.getElementById('lobby-room-info');
-      if (metaEl && state && state.settings) {
-        const modeText = state.settings.mode === 'pass' ? 'Переводной' : 'Подкидной';
-        metaEl.textContent = `Игроков за столом: ${state.playersCount || 1}/${state.settings.maxPlayers} · Ставка ${stake} 🪙 · ${modeText} · ${state.settings.deckSize} карт`;
-      }
-    }
-
-    document.querySelectorAll('#stake-opts .opt-btn').forEach((btn) => {
-      btn.onclick = () => {
-        const st = Number(btn.dataset.stake) || 25;
-        if (coins < st) {
-          alert(`Недостаточно монет (${coins} 🪙). Нажмите + у монет, чтобы пополнить.`);
-          return;
-        }
-        selectedStake = st;
-        if (customStakeInput) customStakeInput.value = String(st);
-        send({ type: 'set_settings', stake: st });
-        updateStakeSummary();
-      };
-    });
-
-    document.getElementById('btn-play').onclick = () => {
-      if (coins < selectedStake) {
-        alert(`Недостаточно монет для ставки ${selectedStake} 🪙`);
-        return;
-      }
-      send({ type: 'set_settings', stake: selectedStake });
-      send({ type: 'start_match' });
-      enteredTable = true;
-  document.body.classList.add('in-game');
-      document.getElementById('lobby-screen').classList.add('hidden');
-      document.getElementById('game-screen').classList.add('active');
-      render();
-    };
-    
-
-    const panelSettings = document.getElementById('panel-settings');
-    const panelInfo = document.getElementById('panel-info');
-    const panelInfoText = document.getElementById('panel-info-text');
-    let coins = 25;
-    let gems = 3830;
-
-    function syncWallets() {
-      document.getElementById('coins-val').textContent = String(coins);
-      document.getElementById('gems-val').textContent = gems.toLocaleString('ru-RU');
-    }
-
-    document.getElementById('btn-add-coins').onclick = (e) => {
-      e.stopPropagation();
-      coins += 25;
-      syncWallets();
-    };
-    document.getElementById('btn-add-gems').onclick = (e) => {
-      e.stopPropagation();
-      gems += 250;
-      syncWallets();
-    };
-
-    function togglePanel(targetPanel, textContent) {
-      const willOpen = !targetPanel.classList.contains('open');
-      panelSettings.classList.remove('open');
-      panelInfo.classList.remove('open');
-      if (willOpen) {
-        if (textContent) panelInfoText.textContent = textContent;
-        targetPanel.classList.add('open');
+    function onCardClick(cardId) {
+      if (!state || state.status !== 'playing') return;
+      if (state.isAttacker) {
+        send({ type: 'attack', cardId });
+      } else if (state.isDefender) {
+        // Simple logic: if only one card on table is not beaten, beat it. 
+        // In more complex cases server handles logic.
+        send({ type: 'defend', cardId });
       }
     }
 
-    document.getElementById('tile-settings').onclick = () => togglePanel(panelSettings);
-    document.getElementById('nav-cfg').onclick = () => togglePanel(panelSettings);
+    function updateTimer(timeLeft, attackerIdx, defenderIdx) {
+      const timerEl = document.getElementById('game-timer');
+      timerEl.textContent = timeLeft;
+      if (timeLeft <= 5) timerEl.style.color = '#ff3b30';
+      else timerEl.style.color = '#ffcc00';
+    }
 
-    document.getElementById('tile-rules').onclick = () => togglePanel(
-      panelInfo,
-      'Подкидной и переводной Дурак: отбейтесь картами той же масти старше атакующей или козырем. В переводном режиме можно перевести ход картой того же достоинства.'
-    );
+    function sendReaction(emoji) { send({ type: 'reaction', emoji }); }
 
-    document.getElementById('tile-restart').onclick = () => {
-      send({ type: 'restart' });
-      togglePanel(panelInfo, 'Раздача за столом обновлена.');
-    };
+    function showReaction(fromName, emoji) {
+      const bubble = document.createElement('div');
+      bubble.className = 'reaction-bubble';
+      bubble.textContent = `${fromName}: ${emoji}`;
+      bubble.style.left = (Math.random() * 50 + 25) + '%';
+      bubble.style.top = (Math.random() * 30 + 30) + '%';
+      document.body.appendChild(bubble);
+      setTimeout(() => bubble.remove(), 2000);
+    }
 
-    document.getElementById('tile-reactions').onclick = () => {
-      document.getElementById('btn-play').click();
-      setTimeout(() => emojiBar.classList.add('open'), 120);
-    };
-
-    document.getElementById('tile-share').onclick = () => {
-      const shareText = 'Заходи сыграть в Дурак Онлайн!';
-      if (tg && tg.openTelegramLink) {
-        try { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(location.href) + '&text=' + encodeURIComponent(shareText)); return; } catch (e) {}
-      }
-      togglePanel(panelInfo, 'Ссылка на игру: ' + location.href);
-    };
-
-    document.getElementById('nav-menu').onclick = () => {
-      panelSettings.classList.remove('open');
-      panelInfo.classList.remove('open');
-    };
-    document.getElementById('nav-quick').onclick = () => document.getElementById('btn-play').click();
-    document.getElementById('nav-bot').onclick = () => document.getElementById('btn-play-bot').click();
-
+    // Event Bindings
+    document.getElementById('btn-start').onclick = () => send({ type: 'start_match' });
+    document.getElementById('btn-bito').onclick = () => send({ type: 'pass' });
+    document.getElementById('btn-take').onclick = () => send({ type: 'take' });
+    document.getElementById('btn-restart').onclick = () => send({ type: 'restart' });
+    document.getElementById('btn-restart-final').onclick = () => send({ type: 'restart' });
     document.getElementById('btn-to-lobby').onclick = () => {
-      enteredTable = false;
-  document.body.classList.remove('in-game'); transferModeSelected = false;
+      document.getElementById('overlay-result').style.display = 'none';
       document.getElementById('game-screen').classList.remove('active');
       document.getElementById('lobby-screen').classList.remove('hidden');
     };
-    document.getElementById('btn-restart-table').onclick = () => { transferModeSelected = false; send({ type: 'restart' }); };
 
-    const emojiBar = document.getElementById('emoji-bar');
-    const reactionPopup = document.getElementById('reaction-popup');
-    let reactionTimer = null;
-
-    document.querySelectorAll('.dock-tools .tool-btn').forEach((btn) => {
-      if (btn.textContent.includes('😄')) {
-        btn.onclick = () => emojiBar.classList.toggle('open');
-      }
-    });
-
-    document.querySelectorAll('#emoji-bar .emoji-chip').forEach((chip) => {
-      chip.onclick = () => {
-        send({ type: 'reaction', emoji: chip.dataset.emoji });
-        emojiBar.classList.remove('open');
-      };
-    });
-
-    function showReaction(fromName, emoji) {
-      reactionPopup.innerHTML = `<span style="font-size:20px;">${emoji}</span><span>${fromName}</span>`;
-      reactionPopup.classList.add('show');
-      clearTimeout(reactionTimer);
-      reactionTimer = setTimeout(() => {
-        reactionPopup.classList.remove('show');
-      }, 2200);
-    }
-
-    function cardMarkup(c, extraClass = '') {
-      const isRed = c.suit === 'hearts' || c.suit === 'diamonds';
-      const r = RANKS[c.rank], s = SUITS[c.suit];
-      const isNew = !seenCardIds.has(c.id); seenCardIds.add(c.id); return `<div class="play-card ${isRed ? 'red' : ''} ${extraClass} ${isNew ? 'card-enter' : ''}" data-id="${c.id}"><div>${r}${s}</div><div style="align-self:center;font-size:20px;">${s}</div><div style="align-self:flex-end;transform:rotate(180deg);">${r}${s}</div></div>`;
-    }
-
-    const seenCardIds = new Set();
-    let renderRaf = null;
-
-    function render() {
-  updatePotAndStakeUI();
-      if (renderRaf) cancelAnimationFrame(renderRaf);
-      renderRaf = requestAnimationFrame(renderNow);
-    }
-
-    let prevTableLen = 0;
-    let prevHandIds = new Set();
-    let sweepLockTimer = null;
-
-    function animateTableSweep(kind, callback) {
-      const tableEl = document.getElementById('table');
-      if (!tableEl || tableEl.children.length === 0) {
-        callback();
-        return;
-      }
-      tableEl.classList.remove('sweep-bito', 'sweep-take-me', 'sweep-take-opp');
-      void tableEl.offsetWidth;
-      tableEl.classList.add(kind);
-      clearTimeout(sweepLockTimer);
-      sweepLockTimer = setTimeout(() => {
-        tableEl.classList.remove('sweep-bito', 'sweep-take-me', 'sweep-take-opp');
-        callback();
-      }, 360);
-    }
-
-    function renderNow() {
-      renderRaf = null;
-      if (!enteredTable || !state) return;
-      const oppEl = document.getElementById('opponents');
-      const others = state.others || [];
-      oppEl.innerHTML = others.length === 0
-        ? `<div class="opp-box"><div class="opp-status">Ждём</div><div class="opp-card">?</div><div class="opp-name">Соперник</div><div class="opp-cards-count">Карт: 0</div></div>`
-        : others.map((o) => {
-            const roleLabel = o.isAttacker ? 'Атака' : o.isDefender ? 'Защита' : 'Ждёт';
-            return `<div class="opp-box"><div class="opp-status">${roleLabel}</div><div class="opp-card ${o.isAttacker || o.isDefender ? 'active-turn' : ''}">${o.name.slice(0, 3).toUpperCase()}</div><div class="opp-name">${o.name}</div><div class="opp-cards-count">Карт: ${o.cardsCount}</div></div>`;
-          }).join('');
-
-      const banner = document.getElementById('turn-banner');
-      if (banner) {
-        if (state.status === 'waiting' && Number(state.playersCount || 1) < 2 && (!state.myHand || state.myHand.length === 0)) {
-          banner.style.display = 'block';
-          banner.textContent = `Ждём игроков (${state.playersCount || 1}/${state.settings?.maxPlayers || 2})...`;
-        } else if (state.status === 'playing' || Number(state.playersCount) >= 2 || (state.myHand && state.myHand.length > 0)) {
-          banner.style.display = 'block';
-          if (state.isAttacker) banner.textContent = 'Ваш ход: атакуйте';
-          else if (state.isDefender) banner.textContent = transferModeSelected ? 'Выберите карту для перевода' : 'Ваш ход: отбивайтесь';
-          else banner.textContent = 'Ход других игроков';
-        } else if (state.status === 'finished') {
-          banner.style.display = 'block';
-          banner.textContent = `Игра окончена! Победитель: ${state.winner}`;
-        } else {
-          banner.style.display = 'none';
-        }
-      }
-
-      if ((state.table || []).length === 0 && (state.deckCount ?? 0) >= 18) {
-        seenCardIds.clear();
-      }
-      const trumpUnder = document.getElementById('trump-under');
-      if (state.trumpCard) {
-        const tRed = state.trumpCard.suit === 'hearts' || state.trumpCard.suit === 'diamonds';
-        trumpUnder.className = `trump-card-under ${tRed ? 'red' : ''}`;
-        trumpUnder.textContent = `${RANKS[state.trumpCard.rank]}${SUITS[state.trumpCard.suit]}`;
-      }
-      document.getElementById('deck-count').textContent = state.deckCount ?? 0;
-
-      const tableEl = document.getElementById('table');
-      tableEl.innerHTML = '';
-      (state.table || []).forEach((p) => {
-        const slot = document.createElement('div');
-        slot.className = 'pair-slot';
-        slot.innerHTML = cardMarkup(p.attack) + (p.defend ? cardMarkup(p.defend, 'def-card') : '');
-        tableEl.appendChild(slot);
-      });
-
-      const actEl = document.getElementById('actions');
-      actEl.innerHTML = '';
-      if (state.status === 'playing' && state.isAttacker && (state.table || []).length > 0 && state.table.every((p) => p.defend)) {
-        const b = document.createElement('button');
-        b.className = 'action-btn'; b.textContent = 'Бито';
-        b.onclick = () => animateTableSweep('sweep-bito', () => send({ type: 'pass' }));
-        actEl.appendChild(b);
-      }
-      if (state.status === 'playing' && state.isDefender && (state.table || []).length > 0) {
-        const takeBtn = document.createElement('button');
-        takeBtn.className = 'action-btn take'; takeBtn.textContent = 'Взять';
-        takeBtn.onclick = () => { transferModeSelected = false; animateTableSweep('sweep-take-me', () => send({ type: 'take' })); };
-        actEl.appendChild(takeBtn);
-        if (state.settings?.mode === 'pass' && !state.table.some((item) => item.defend)) {
-          const trBtn = document.createElement('button');
-          trBtn.className = 'action-btn transfer';
-          trBtn.textContent = transferModeSelected ? 'Отмена перевода' : 'Перевести';
-          trBtn.onclick = () => { transferModeSelected = !transferModeSelected; render(); };
-          actEl.appendChild(trBtn);
-        }
-      }
-
-      const handEl = document.getElementById('hand');
-      const tableZoneEl = document.querySelector('.table-zone');
-      handEl.innerHTML = '';
-
-      function triggerCardPlay(cardId) {
-        if (!state || state.status !== 'playing') return;
-        if (state.isAttacker) {
-          send({ type: 'attack', cardId });
-        } else if (state.isDefender) {
-          if (transferModeSelected) {
-            transferModeSelected = false;
-            send({ type: 'transfer', cardId });
-          } else {
-            send({ type: 'defend', cardId });
-          }
-        }
-      }
-
-      (state.myHand || []).forEach((c) => {
-        const wrap = document.createElement('div');
-        wrap.innerHTML = cardMarkup(c);
-        const cardNode = wrap.firstElementChild;
-        cardNode.style.touchAction = 'none';
-
-        cardNode.addEventListener('pointerdown', (e) => {
-          if (e.button !== undefined && e.button !== 0) return;
-          if (!state || state.status !== 'playing' || (!state.isAttacker && !state.isDefender)) return;
-
-          e.preventDefault();
-          const rect = cardNode.getBoundingClientRect();
-          const startX = e.clientX;
-          const startY = e.clientY;
-          let moved = false;
-
-          const ghost = cardNode.cloneNode(true);
-          ghost.classList.remove('card-enter');
-          ghost.classList.add('dragging');
-          ghost.style.width = rect.width + 'px';
-          ghost.style.height = rect.height + 'px';
-          ghost.style.left = rect.left + 'px';
-          ghost.style.top = rect.top + 'px';
-          ghost.style.transform = 'translate3d(0px, 0px, 0px) scale(1.06)';
-          document.body.appendChild(ghost);
-          cardNode.style.opacity = '0';
-
-          const onMove = (moveEv) => {
-            const dx = moveEv.clientX - startX;
-            const dy = moveEv.clientY - startY;
-            if (Math.hypot(dx, dy) > 6) moved = true;
-            ghost.style.transform = `translate3d(${dx}px, ${dy}px, 0px) scale(1.08) rotate(${Math.max(-10, Math.min(10, dx * 0.04))}deg)`;
-
-            const tzRect = tableZoneEl.getBoundingClientRect();
-            const overTable = moveEv.clientY < tzRect.bottom + 24;
-            tableZoneEl.classList.toggle('drop-ready', overTable && moved);
-          };
-
-          const cleanup = () => {
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup', onUp);
-            window.removeEventListener('pointercancel', onUp);
-            tableZoneEl.classList.remove('drop-ready');
-          };
-
-          const onUp = (upEv) => {
-            cleanup();
-            const tzRect = tableZoneEl.getBoundingClientRect();
-            const droppedOnTable = upEv.clientY < tzRect.bottom + 24;
-
-            if (!moved || droppedOnTable) {
-              triggerCardPlay(c.id);
-              if (!moved) {
-                ghost.remove();
-                cardNode.style.opacity = '';
-              } else {
-                const gRect = ghost.getBoundingClientRect();
-                const tRect = tableZoneEl.getBoundingClientRect();
-                const pairsCount = (state && state.table) ? state.table.length : 0;
-                const offsetStep = 64;
-                const estTargetLeft = tRect.left + tRect.width / 2 - gRect.width / 2 + ((pairsCount % 3) - 1) * offsetStep;
-                const estTargetTop = tRect.top + tRect.height / 2 - gRect.height / 2 + (pairsCount >= 3 ? 28 : -8);
-
-                const curTransform = ghost.style.transform || 'translate3d(0px, 0px, 0px)';
-                const match = curTransform.match(/translate3d\(([^,]+),\s*([^,]+),/);
-                const baseDx = match ? parseFloat(match[1]) : 0;
-                const baseDy = match ? parseFloat(match[2]) : 0;
-
-                const finalDx = baseDx + (estTargetLeft - gRect.left);
-                const finalDy = baseDy + (estTargetTop - gRect.top);
-
-                ghost.style.transition = 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s ease-out';
-                requestAnimationFrame(() => {
-                  ghost.style.transform = `translate3d(${finalDx}px, ${finalDy}px, 0px) scale(0.84) rotate(0deg)`;
-                  ghost.style.opacity = '0';
-                });
-
-                setTimeout(() => {
-                  ghost.remove();
-                  cardNode.style.opacity = '';
-                }, 240);
-              }
-            } else {
-              ghost.classList.add('returning');
-              ghost.style.transform = 'translate3d(0px, 0px, 0px) scale(1)';
-              setTimeout(() => {
-                ghost.remove();
-                cardNode.style.opacity = '';
-              }, 260);
-            }
-          };
-
-          window.addEventListener('pointermove', onMove, { passive: true });
-          window.addEventListener('pointerup', onUp);
-          window.addEventListener('pointercancel', onUp);
-        });
-
-        handEl.appendChild(cardNode);
-      });
-    }
+    connect();
   </script>
-
-<script>
-(function () {
-  const steps = [100, 1000, 10000, 100000, 1000000, 10000000];
-  const stateExt = { stake: 100, speed: 1, modes: ["подкидной"], isPrivate: false };
-
-  function syncServer() {
-    if (typeof send === "function") {
-      send({
-        type: "set_settings",
-        stake: stateExt.stake,
-        speed: stateExt.speed,
-        modes: stateExt.modes,
-        mode: stateExt.modes.includes("переводной") ? "pass" : "throw",
-        isPrivate: stateExt.isPrivate
-      });
-    }
-    if (typeof updatePotAndStakeUI === "function") updatePotAndStakeUI();
-  }
-
-  function initProControls() {
-    const slider = document.getElementById("pro-stake-slider");
-    const lbl = document.getElementById("pro-range-val");
-    if (slider && lbl) {
-      slider.addEventListener("input", () => {
-        const val = steps[Number(slider.value)] || 100;
-        stateExt.stake = val;
-        lbl.textContent = val.toLocaleString("ru-RU");
-        const inp = document.getElementById("custom-stake-input");
-        if (inp) inp.value = String(val);
-        syncServer();
-      });
-    }
-
-    document.querySelectorAll("#pro-speed-row .opt-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("#pro-speed-row .opt-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        stateExt.speed = Number(btn.dataset.proSpeed) || 1;
-        syncServer();
-      });
-    });
-
-    document.querySelectorAll("#pro-modes-row .opt-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const m = btn.dataset.proMode;
-        const idx = stateExt.modes.indexOf(m);
-        if (idx >= 0) {
-          if (stateExt.modes.length > 1) {
-            stateExt.modes.splice(idx, 1);
-            btn.classList.remove("active");
-          }
-        } else {
-          stateExt.modes.push(m);
-          btn.classList.add("active");
-        }
-        syncServer();
-      });
-    });
-
-    const priv = document.getElementById("pro-private-toggle");
-    if (priv) {
-      priv.addEventListener("change", (e) => {
-        stateExt.isPrivate = !!e.target.checked;
-        syncServer();
-      });
-    }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initProControls);
-  } else {
-    initProControls();
-  }
-})();
-</script>
-<div id="ref-creation-screen"><div class="rc-title">Создание игры</div><div class="rc-stake-top"><span>Ваша ставка:</span><span id="rc-stake-display">100</span></div><input id="rc-stake-slider" class="rc-slider" type="range" min="0" max="5" step="1" value="0"><div class="rc-scale-ticks"><span>100</span><span>1K</span><span>10K</span><span>100K</span><span>1M</span><span>10M</span></div><div class="rc-sec-label">Игроки</div><div class="rc-seg-row" id="rc-players-row"></div><div class="rc-two-cols"><div><div class="rc-sec-label">Колода</div><div class="rc-seg-row" id="rc-deck-row"></div></div><div><div class="rc-sec-label">Скорость</div><div class="rc-seg-row" id="rc-speed-row"></div></div></div><div class="rc-sec-label">Режимы игры</div><div class="rc-modes-grid" id="rc-modes-grid"></div><div class="rc-footer-row"><div class="rc-priv-label" id="rc-priv-btn"><span class="rc-priv-box" id="rc-priv-mark"></span><span>Приватная игра</span></div><button type="button" class="rc-create-btn" id="rc-create-btn">Создать &#9654;</button></div></div><script>(function(){const sv=[100,1000,10000,100000,1000000,10000000];const md=[{k:"подкидной",l:"подкидной",i:"➤"},{k:"соседи",l:"соседи",i:"⇄"},{k:"с шулерами",l:"с шулерами",i:"🎩"},{k:"классика",l:"классика",i:"🃏"},{k:"переводной",l:"переводной",i:"↻"},{k:"все",l:"все",i:"❖"},{k:"честная игра",l:"честная игра",i:"🤝"},{k:"ничья",l:"ничья",i:"⋮"}];const cfg={stake:100,maxPlayers:2,deckSize:36,speed:1,modes:["подкидной"],isPrivate:false};function sendCfg(){if(typeof send==="function")send({type:"set_settings",stake:cfg.stake,maxPlayers:cfg.maxPlayers,deckSize:cfg.deckSize,speed:cfg.speed,modes:cfg.modes,mode:cfg.modes.includes("переводной")?"pass":"throw",isPrivate:cfg.isPrivate});if(typeof updatePotAndStakeUI==="function")updatePotAndStakeUI()}function mount(){const p=document.getElementById("panel-settings"),s=document.getElementById("ref-creation-screen");if(p&&s)p.parentNode.insertBefore(s,p);const sl=document.getElementById("rc-stake-slider"),sd=document.getElementById("rc-stake-display");sl.oninput=()=>{const v=sv[Number(sl.value)]||100;cfg.stake=v;sd.textContent=v.toLocaleString("ru-RU");sendCfg()};const pr=document.getElementById("rc-players-row");[2,3,4,5,6].forEach(n=>{const b=document.createElement("button");b.type="button";b.className="rc-seg-btn"+(n===cfg.maxPlayers?" active":"");b.innerHTML=n+"<span class=rc-check-badge>✓</span>";b.onclick=()=>{cfg.maxPlayers=n;[...pr.children].forEach((el,i)=>el.classList.toggle("active",[2,3,4,5,6][i]===n));sendCfg()};pr.appendChild(b)});const dr=document.getElementById("rc-deck-row");[24,36,52].forEach(d=>{const b=document.createElement("button");b.type="button";b.className="rc-seg-btn"+(d===cfg.deckSize?" active":"");b.innerHTML=d+"<span class=rc-check-badge>✓</span>";b.onclick=()=>{cfg.deckSize=d;[...dr.children].forEach((el,i)=>el.classList.toggle("active",[24,36,52][i]===d));sendCfg()};dr.appendChild(b)});const sr=document.getElementById("rc-speed-row");[{l:"▶",v:1},{l:"▶▶",v:2}].forEach(sp=>{const b=document.createElement("button");b.type="button";b.className="rc-seg-btn"+(sp.v===cfg.speed?" active":"");b.innerHTML=sp.l+"<span class=rc-check-badge>✓</span>";b.onclick=()=>{cfg.speed=sp.v;[...sr.children].forEach((el,i)=>el.classList.toggle("active",(i?2:1)===sp.v));sendCfg()};sr.appendChild(b)});const mg=document.getElementById("rc-modes-grid");md.forEach(item=>{const c=document.createElement("button");c.type="button";c.className="rc-mode-card"+(cfg.modes.includes(item.k)?" active":"");c.innerHTML="<span class=rc-check-badge>✓</span><div class=rc-mode-top>"+item.i+"</div><div class=rc-mode-bottom>"+item.l+"</div>";c.onclick=()=>{const i=cfg.modes.indexOf(item.k);if(i>=0){if(cfg.modes.length>1){cfg.modes.splice(i,1);c.classList.remove("active")}}else{cfg.modes.push(item.k);c.classList.add("active")}sendCfg()};mg.appendChild(c)});document.getElementById("rc-priv-btn").onclick=()=>{cfg.isPrivate=!cfg.isPrivate;document.getElementById("rc-priv-btn").classList.toggle("active",cfg.isPrivate);document.getElementById("rc-priv-mark").textContent=cfg.isPrivate?"✓":"";sendCfg()};document.getElementById("rc-create-btn").onclick=()=>{sendCfg();const qp=document.getElementById("btn-play");if(qp)qp.click()}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount()})();</script>
-<div id="bottom-tab-bar"><button type="button" class="rc-tab-btn active" id="tab-main-btn">Главная</button><button type="button" class="rc-tab-btn" id="tab-create-btn">+ Создание игры</button></div><script>(function(){function setupTabs(){const s=document.getElementById("ref-creation-screen"),mBtn=document.getElementById("tab-main-btn"),cBtn=document.getElementById("tab-create-btn"),crBtn=document.getElementById("rc-create-btn");if(!s||!mBtn||!cBtn)return;function showCreate(){s.classList.add("rc-open");cBtn.classList.add("active");mBtn.classList.remove("active")}function showMain(){s.classList.remove("rc-open");mBtn.classList.add("active");cBtn.classList.remove("active")}cBtn.onclick=showCreate;mBtn.onclick=showMain;if(crBtn){const orig=crBtn.onclick;crBtn.onclick=function(){if(orig)orig();showMain()}}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setupTabs);else setupTabs()})();</script>
-/body>
+</body>
 </html>
-<div id="ref-modal-backdrop"><div id="ref-modal-card"><div style="font-size:15px;font-weight:800;">Рефералы (+10% монет с 1-го деп.)</div><div style="font-size:12px;opacity:0.85;margin-top:4px;">Твоя ссылка на приглашение:</div><div id="ref-modal-link"></div><div class="ref-modal-actions"><button type="button" id="ref-copy-btn">Копировать</button><button type="button" id="ref-close-btn">Закрыть</button></div></div></div><script>(function(){function uid(){const t=window.Telegram&&window.Telegram.WebApp;const id=t&&t.initDataUnsafe&&t.initDataUnsafe.user&&t.initDataUnsafe.user.id;if(id)return String(id);let u=localStorage.getItem("durak_personal_uid");if(!u){u="u_"+Math.random().toString(36).slice(2,8);localStorage.setItem("durak_personal_uid",u)}return u}function refUrl(){return"https://t.me/OldDurakOnlineBot?startapp=ref_"+encodeURIComponent(uid())}function openM(){const b=document.getElementById("ref-modal-backdrop");const l=document.getElementById("ref-modal-link");if(l)l.textContent=refUrl();if(b)b.classList.add("open")}function closeM(){const b=document.getElementById("ref-modal-backdrop");if(b)b.classList.remove("open")}function addTab(){if(document.getElementById("ref-nav-btn"))return;const els=Array.from(document.querySelectorAll("button,div,a,span"));const hEl=els.find(e=>(e.textContent||"").trim()==="Главная"&&e.getBoundingClientRect().top>window.innerHeight*0.5);const cEl=els.find(e=>(e.textContent||"").replace(/s+/g," ").trim().includes("Создание игры")&&e.getBoundingClientRect().top>window.innerHeight*0.5);if(!hEl||!cEl)return;let bar=hEl.parentElement;while(bar&&bar!==document.body&&!bar.contains(cEl))bar=bar.parentElement;if(!bar)return;const cs=getComputedStyle(cEl);const btn=document.createElement("button");btn.type="button";btn.id="ref-nav-btn";btn.textContent="Рефералы";btn.style.background=cs.backgroundColor;btn.style.color=cs.color;btn.style.fontSize=cs.fontSize;btn.style.fontWeight=cs.fontWeight;btn.style.height=cs.height||"48px";btn.style.borderTop=cs.borderTop;btn.style.borderLeft="1px solid rgba(255,255,255,0.12)";Array.from(bar.children).forEach(ch=>{if(ch instanceof HTMLElement){ch.style.flex="1 1 0";ch.style.minWidth="0"}});bar.style.display="flex";bar.style.alignItems="stretch";bar.style.width="100%";btn.onclick=function(e){e.preventDefault();e.stopPropagation();openM()};bar.appendChild(btn)}function init(){addTab();setTimeout(addTab,300);setTimeout(addTab,1000);const sp=((window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initDataUnsafe&&window.Telegram.WebApp.initDataUnsafe.start_param)||new URLSearchParams(location.search).get("tgWebAppStartParam")||"");if(sp.startsWith("ref_"))sessionStorage.setItem("pending_ref",sp.slice(4));const cp=document.getElementById("ref-copy-btn");const cl=document.getElementById("ref-close-btn");const bd=document.getElementById("ref-modal-backdrop");if(cp)cp.onclick=function(){const u=refUrl();if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).catch(()=>{});cp.textContent="Скопировано!";setTimeout(()=>{cp.textContent="Копировать"},1500)};if(cl)cl.onclick=closeM;if(bd)bd.onclick=function(e){if(e.target===bd)closeM()};document.addEventListener("click",function(ev){const t=ev.target&&ev.target.closest("button,div,a,span");if(!t||t.id==="ref-nav-btn")return;const tx=(t.textContent||"").trim();if(tx==="Поделиться"||tx==="Пригласить"){ev.preventDefault();ev.stopPropagation();openM()}},true)}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init()})();</script><script>
-(function(){const origWS=window.WebSocket;if(!origWS)return;window.WebSocket=function(url,proto){const ws=new origWS(url,proto);ws.addEventListener("open",function(){const r=sessionStorage.getItem("pending_ref");const t=window.Telegram&&window.Telegram.WebApp;const id=(t&&t.initDataUnsafe&&t.initDataUnsafe.user&&t.initDataUnsafe.user.id)||localStorage.getItem("durak_personal_uid");if(r&&id){ws.send(JSON.stringify({type:"bind_referral",userId:String(id),referrerId:String(r)}))}});return ws};window.WebSocket.prototype=origWS.prototype})();</script><script id="ref-extra-ui">(function(){
-  function getUid(){
-    const t=window.Telegram&&window.Telegram.WebApp;
-    const id=t&&t.initDataUnsafe&&t.initDataUnsafe.user&&t.initDataUnsafe.user.id;
-    if(id)return String(id);
-    let u=localStorage.getItem("durak_personal_uid");
-    if(!u){u="u_"+Math.random().toString(36).slice(2,8);localStorage.setItem("durak_personal_uid",u)}
-    return u;
-  }
-
-  function showToast(text){
-    if(!text)return;
-    let el=document.getElementById("ref-toast");
-    if(!el){
-      el=document.createElement("div");
-      el.id="ref-toast";
-      el.style.cssText="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:10000;background:#10b981;color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,0.35);max-width:92%;text-align:center;transition:opacity 0.25s;";
-      document.body.appendChild(el);
-    }
-    el.textContent=text;
-    el.style.opacity="1";
-    clearTimeout(window.__refToastTimer);
-    window.__refToastTimer=setTimeout(()=>{el.style.opacity="0"},3600);
-  }
-
-  function bumpDisplayedCoins(delta){
-    if(!delta)return;
-    const nodes=Array.from(document.querySelectorAll("div,span,button,b,strong"));
-    for(const n of nodes){
-      if(n.children.length===0){
-        const raw=(n.textContent||"").replace(/s+/g,"").trim();
-        if(/^d+$/.test(raw) && Number(raw)>=10){
-          const rect=n.getBoundingClientRect();
-          if(rect.top<180 && rect.width>0){
-            n.textContent=String(Number(raw)+Number(delta));
-            break;
-          }
-        }
-      }
-    }
-  }
-
-  function ensureStatsBox(){
-    const card=document.getElementById("ref-modal-card");
-    if(!card || document.getElementById("ref-stats-box"))return;
-    const box=document.createElement("div");
-    box.id="ref-stats-box";
-    box.style.cssText="display:flex;gap:8px;margin-top:10px;background:rgba(0,0,0,0.25);padding:10px;border-radius:10px;font-size:12px;";
-    box.innerHTML="<div style='flex:1'>Зашло рефералов: <b id='ref-count-val'>0</b></div><div style='flex:1;text-align:right'>Заработано: <b id='ref-earned-val'>0</b></div>";
-    const linkEl=document.getElementById("ref-modal-link");
-    if(linkEl && linkEl.parentNode) linkEl.parentNode.insertBefore(box, linkEl.nextSibling);
-  }
-
-  function renderStats(stats){
-    ensureStatsBox();
-    if(!stats)return;
-    const c=document.getElementById("ref-count-val");
-    const e=document.getElementById("ref-earned-val");
-    if(c)c.textContent=String(stats.referralsCount ?? 0);
-    if(e)e.textContent=String(stats.earnedCoins ?? 0);
-  }
-
-  const origWS=window.WebSocket;
-  if(origWS){
-    window.WebSocket=function(url,proto){
-      const ws=new origWS(url,proto);
-      ws.addEventListener("open",function(){
-        const uid=getUid();
-        try{ws.send(JSON.stringify({type:"get_ref_stats",userId:uid}))}catch(_){}
-        const r=sessionStorage.getItem("pending_ref");
-        if(r&&uid){
-          try{ws.send(JSON.stringify({type:"bind_referral",userId:uid,referrerId:String(r)}))}catch(_){}
-        }
-      });
-      ws.addEventListener("message",function(ev){
-        try{
-          const data=JSON.parse(ev.data);
-          if(data.type==="ref_stats"){renderStats(data.stats)}
-          if(data.type==="referral_bound"){
-            if(data.invitedStats)renderStats(data.invitedStats);
-            if(data.invitedBonus>0)bumpDisplayedCoins(data.invitedBonus);
-            if(data.toast)showToast(data.toast);
-          }
-          if(data.type==="referral_joined"){
-            if(data.stats)renderStats(data.stats);
-            if(data.bonus>0)bumpDisplayedCoins(data.bonus);
-            if(data.toast)showToast(data.toast);
-          }
-        }catch(_){}
-      });
-      return ws;
-    };
-    window.WebSocket.prototype=origWS.prototype;
-  }
-
-  document.addEventListener("click",function(ev){
-    const btn=ev.target && ev.target.closest("#ref-nav-btn");
-    if(btn){
-      setTimeout(ensureStatsBox, 50);
-    }
-  });
-})();</script>
-<script><!-- TABLE_DOCK_BINDINGS -->
-
-(function bindTableDockActions() {
-  function goLobby() {
-    if (typeof enteredTable !== 'undefined') enteredTable = false;
-    document.body.classList.remove('in-game');
-    const game = document.getElementById('game-screen');
-    const lobby = document.getElementById('lobby-screen');
-    if (game) game.classList.remove('active');
-    if (lobby) lobby.classList.remove('hidden');
-    if (typeof render === 'function') render();
-  }
-
-  function doRestart() {
-    if (typeof send === 'function') {
-      send({ type: 'restart' });
-    }
-    const banner = document.getElementById('turn-banner');
-    if (banner) banner.textContent = 'Перезапуск стола...';
-  }
-
-  document.addEventListener('click', function (e) {
-    const t = e.target && e.target.closest ? e.target : null;
-    if (!t) return;
-    if (t.closest('#btn-to-lobby')) {
-      e.preventDefault();
-      e.stopPropagation();
-      goLobby();
-    } else if (t.closest('#btn-restart-table')) {
-      e.preventDefault();
-      e.stopPropagation();
-      doRestart();
-    }
-  }, true);
-
-  function attachDirect() {
-    const bLobby = document.getElementById('btn-to-lobby');
-    const bRestart = document.getElementById('btn-restart-table');
-    if (bLobby) bLobby.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); goLobby(); };
-    if (bRestart) bRestart.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); doRestart(); };
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', attachDirect);
-  } else {
-    attachDirect();
-  }
-})();
-
-</script>

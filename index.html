@@ -816,7 +816,14 @@
             }
           }
           else if (data.type === 'reaction') { showReaction(data.fromName, data.emoji); }
-          else if (data.type === 'error') alert(data.message);
+          else if (data.type === 'error') {
+  const banner = document.getElementById('turn-banner');
+  if (banner && String(data.message || '').includes('Ожидание второго игрока')) {
+    banner.textContent = data.message;
+  } else {
+    alert(data.message);
+  }
+}
         } catch (e) {}
       };
     }
@@ -966,14 +973,7 @@ function syncOptionsUI() {
       document.getElementById('game-screen').classList.add('active');
       render();
     };
-    document.getElementById('btn-play-bot').onclick = () => {
-      if (!applyManualStake(true)) return;
-      enteredTable = true;
-      document.getElementById('lobby-screen').classList.add('hidden');
-      document.getElementById('game-screen').classList.add('active');
-      
-      render();
-    };
+    
 
     const panelSettings = document.getElementById('panel-settings');
     const panelInfo = document.getElementById('panel-info');

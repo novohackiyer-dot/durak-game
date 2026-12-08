@@ -175,107 +175,81 @@ function chooseBotTransferCard(bot, room) {
 }
 
 function processBotTurn(room) {
-  if (room.status !== 'playing') return;
-  if (room.botTimeout) return;
+  if (!room || room.status !== "playing") return;
+  if (room.botTimeout) {
+    clearTimeout(room.botTimeout);
+    room.botTimeout = null;
+  }
 
   const attacker = room.players[room.attackerIdx];
   const defender = room.players[room.defenderIdx];
 
-  let isBotTurn = false;
-  if (attacker && attacker.isBot && room.table.length === 0) isBotTurn = true;
-  if (defender && defender.isBot && room.table.some(item => !item.defend)) isBotTurn = true;
-  if (attacker && attacker.isBot && room.table.length > 0 && room.table.every(item => item.defend)) isBotTurn = true;
+  const needBotAttack = attacker && attacker.isBot && room.table.length === 0;
+  const needBotDefend = defender && defender.isBot && room.table.some(item => !item.defend);
+  const needBotBito = attacker && attacker.isBot && room.table.length > 0 && room.table.every(item => item.defend);
 
-  if (!isBotTurn) return;
+  if (!needBotAttack && !needBotDefend && !needBotBito) return;
 
   room.botTimeout = setTimeout(() => {
     room.botTimeout = null;
-    room.botTimeout = null;
-    if (room.status !== 'playing') return;
+    if (!room || room.status !== "playing") return;
 
     const curAttacker = room.players[room.attackerIdx];
     const curDefender = room.players[room.defenderIdx];
 
+    // 1. Атака бота с пустого стола
     if (curAttacker && curAttacker.isBot && room.table.length === 0) {
-      const card = chooseBotAttackCard(curAttacker, room.trumpSuit);
+      const card = typeof chooseBotAttackCard === "function"
+        ? chooseBotAttackCard(curAttacker, room.trumpSuit)
+        : curAttacker.hand[0];
       if (card) {
         const idx = curAttacker.hand.findIndex(c => c.id === card.id);
         if (idx !== -1) {
           curAttacker.hand.splice(idx, 1);
           room.table.push({ attack: card, defend: null });
-          startTimer(room);
-          sendState(room);
-          processBotTurn(room);
-        }
-      }
-      return;
-    }
-
-    if (curAttacker && curAttacker.isBot && room.table.length > 0 && room.table.every(item => item.defend)) {
-      const canThrowIn = room.table.length < 6 && curDefender.hand.length > room.table.length;
-      const matchingCard = canThrowIn ? chooseBotThrowInCard(curAttacker, room.table, room.trumpSuit) : null;
-
-      if (matchingCard && Math.random() < 0.7) {
-        const idx = curAttacker.hand.findIndex(c => c.id === matchingCard.id);
-        if (idx !== -1) {
-          curAttacker.hand.splice(idx, 1);
-          room.table.push({ attack: matchingCard, defend: null });
-          startTimer(room);
-          sendState(room);
+          if (typeof startTimer === "function") startTimer(room);
+          if (typeof sendState === "function") sendState(room);
           processBotTurn(room);
           return;
         }
       }
-
-      finishTurn(room, false);
+      if (typeof finishTurn === "function") finishTurn(room, false);
       return;
     }
 
+    // 2. Защита бота: бьём непокрытую карту или забираем карты со стола
     if (curDefender && curDefender.isBot && room.table.some(item => !item.defend)) {
-      if (room.settings.mode === 'perevodnoy' && !room.table.some(item => item.defend) && room.table.length > 0) {
-        const transCard = chooseBotTransferCard(curDefender, room);
-        if (transCard && Math.random() < 0.6) {
-          const nextDefIdx = nextIndex(room, room.defenderIdx);
-          const nextDef = room.players[nextDefIdx];
-          if (nextDef.hand.length >= room.table.length + 1) {
-            const idx = curDefender.hand.findIndex(c => c.id === transCard.id);
-            if (idx !== -1) {
-              curDefender.hand.splice(idx, 1);
-              room.table.push({ attack: transCard, defend: null });
-              room.attackerIdx = room.defenderIdx;
-              room.defenderIdx = nextDefIdx;
-              startTimer(room);
-              sendState(room);
-              processBotTurn(room);
-              return;
-            }
-          }
-        }
-      }
-
       const unbeatenItem = room.table.find(item => !item.defend);
-      if (unbeatenItem) {
-        const defCard = chooseBotDefenseCard(curDefender, unbeatenItem.attack, room.trumpSuit);
-        if (defCard) {
-          const idx = curDefender.hand.findIndex(c => c.id === defCard.id);
-          if (idx !== -1) {
-            curDefender.hand.splice(idx, 1);
-            unbeatenItem.defend = defCard;
-            startTimer(room);
-            sendState(room);
-            processBotTurn(room);
-            return;
-          }
-        } else {
-          takeCards(room, room.defenderIdx);
+      const defCard = unbeatenItem && typeof chooseBotDefenseCard === "function"
+        ? chooseBotDefenseCard(curDefender, unbeatenItem.attack, room.trumpSuit)
+        : null;
+
+      if (defCard) {
+        const idx = curDefender.hand.findIndex(c => c.id === defCard.id);
+        if (idx !== -1) {
+          curDefender.hand.splice(idx, 1);
+          unbeatenItem.defend = defCard;
+          if (typeof startTimer === "function") startTimer(room);
+          if (typeof sendState === "function") sendState(room);
+          processBotTurn(room);
           return;
         }
       }
+
+      if (typeof takeCards === "function") {
+        takeCards(room, room.defenderIdx);
+      }
+      return;
     }
 
-  }, 800);
+    // 3. Все карты отбиты — бот завершает раунд ("БИТО")
+    if (curAttacker && curAttacker.isBot && room.table.length > 0 && room.table.every(item => item.defend)) {
+      if (typeof finishTurn === "function") {
+        finishTurn(room, false);
+      }
+    }
+  }, 550);
 }
-
 function startTimer(room) {
   stopTimer(room);
   room.timeLeft = 30;
